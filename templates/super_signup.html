@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Owner Setup — Clearyx</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-6 font-sans">
+    <div class="max-w-md w-full">
+        <div class="text-center mb-8">
+            <div class="w-12 h-12 mx-auto rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xl mb-3">C</div>
+            <h1 class="text-2xl font-extrabold text-white tracking-tight">Platform Owner Setup</h1>
+            <p class="text-sm text-slate-400 mt-1">Create the sole Super Admin account for Clearyx</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            {% if error %}
+            <div class="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-xl">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Full name</label>
+                    <input type="text" name="full_name" required placeholder="Platform owner name"
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Email</label>
+                    <input type="email" name="email" required placeholder="owner@clearyx.com"
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Password (min 8)</label>
+                    <input type="password" name="password" required minlength="8"
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Confirm password</label>
+                    <input type="password" name="confirm_password" required minlength="8"
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Setup key</label>
+                    <input type="password" name="setup_key" required placeholder="Platform setup secret"
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <p class="text-[10px] text-slate-500 mt-1 font-mono">Default: clearyx-owner-2026 (or SUPER_SETUP_KEY env)</p>
+                </div>
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">
+                    Create Super Admin
+                </button>
+            </form>
+        </div>
+        <p class="text-center text-xs text-slate-500 mt-6">
+            <a href="/super/login" class="text-emerald-400 hover:underline">Already set up? Log in</a>
+        </p>
+    </div>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

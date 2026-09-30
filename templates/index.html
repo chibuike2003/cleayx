@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clearyx — Professional Dues, Fines & Organization Finance</title>
+    <meta name="description" content="Clearyx helps Nigerian organizations collect dues, issue fines, settle to verified bank accounts, and run multi-admin executive teams — with receipts, verification, and full transparency.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        clearyx: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    },
+                    animation: {
+                        'fade-up': 'fadeUp 0.7s ease-out forwards',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeUp: {
+                            '0%': { opacity: '0', transform: 'translateY(24px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        .gradient-text {
+            background: linear-gradient(135deg, #34d399 0%, #10b981 40%, #6ee7b7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-glow {
+            background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
+        }
+        .card-glow:hover {
+            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 20px 40px -12px rgba(16, 185, 129, 0.15);
+        }
+        .grid-bg {
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased">
+
+    <!-- NAV -->
+    <nav class="fixed top-0 inset-x-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg group-hover:bg-emerald-500/30 transition">
+                    C
+                </div>
+                <span class="font-extrabold text-white text-lg tracking-tight">Clearyx</span>
+            </a>
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
+                <a href="#features" class="hover:text-white transition">Features</a>
+                <a href="#how" class="hover:text-white transition">How it works</a>
+                <a href="#security" class="hover:text-white transition">Security</a>
+                <a href="/members" class="hover:text-white transition">Members</a>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/members/login" class="hidden sm:inline-flex text-sm font-medium text-slate-300 hover:text-white transition px-3 py-2">
+                    Member login
+                </a>
+                <a href="#register" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 transition">
+                    Create organization
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="relative pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden hero-glow grid-bg">
+        <div class="max-w-6xl mx-auto px-6 relative">
+            <div class="max-w-3xl mx-auto text-center space-y-8 animate-[fadeUp_0.7s_ease-out]">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-mono font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Built for Nigerian associations, unions & clubs
+                </div>
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+                    Collect dues.<br>
+                    Settle cleanly.<br>
+                    <span class="gradient-text">Lead with clarity.</span>
+                </h1>
+                <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                    Clearyx is the executive platform for organizations that take money, accountability, and multi-admin governance seriously — with verified NUBAN settlement, digital receipts, and full audit trails.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                    <a href="#register" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base px-8 py-3.5 rounded-xl shadow-xl shadow-emerald-900/50 transition">
+                        <i data-lucide="building-2" class="w-5 h-5"></i>
+                        Register your organization
+                    </a>
+                    <a href="/members" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-base px-8 py-3.5 rounded-xl border border-slate-700 transition">
+                        <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
+                        I’m a member
+                    </a>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-6 pt-6 text-xs text-slate-500 font-mono">
+                    <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i> Paystack-powered</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-500"></i> NUBAN verified</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-500"></i> Unique receipts</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="users-round" class="w-3.5 h-3.5 text-emerald-500"></i> Multi-admin teams</span>
+                </div>
+            </div>
+
+            <!-- Dashboard preview mock -->
+            <div class="mt-16 md:mt-20 relative max-w-4xl mx-auto">
+                <div class="absolute -inset-4 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none"></div>
+                <div class="relative rounded-2xl border border-slate-800 bg-slate-900/90 shadow-2xl overflow-hidden backdrop-blur">
+                    <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-800 bg-slate-950/80">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                        <span class="ml-3 text-[11px] font-mono text-slate-500">Clearyx Admin · Executive Dashboard</span>
+                    </div>
+                    <div class="p-6 md:p-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Settlement</p>
+                            <p class="text-sm font-bold text-white mt-1 font-mono">Access Bank</p>
+                            <p class="text-xs text-emerald-400 font-mono">0123456789</p>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Admins</p>
+                            <p class="text-2xl font-bold text-indigo-400 font-mono mt-1">3</p>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Ref code</p>
+                            <p class="text-sm font-bold text-emerald-400 font-mono mt-1">CLX-A1B2C3</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="py-20 md:py-28 border-t border-slate-900">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Platform</p>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Everything an executive team needs</h2>
+                <p class="mt-4 text-slate-400 text-lg">From dues and fines to dual-consent bank changes and primary handover — designed for real Nigerian organizations.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Feature cards -->
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Dues & levies</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Publish organization-wide dues with titles, descriptions, and member-facing announcements. Track paid vs owed per member.</p>
+                </div>
+
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4">
+                        <i data-lucide="gavel" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Targeted fines</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Issue fines to one or many members with reasons and amounts. Status moves to paid automatically on verified settlement.</p>
+                </div>
+
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mb-4">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Authentic receipts</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Every payment generates a unique Clearyx receipt ID (e.g. CLX-REC-…). Admins can verify authenticity in seconds.</p>
+                </div>
+
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
+                        <i data-lucide="landmark" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Verified settlement</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">NUBAN resolution via Paystack. Bank account changes require proof documents and consent from a co-admin.</p>
+                </div>
+
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-4">
+                        <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Multi-admin teams</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Invite co-admins by email. Transfer primary ownership when new executives are elected — clean board handovers.</p>
+                </div>
+
+                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
+                    <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 mb-4">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-2">Member support inbox</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Members contact admins on payment issues and disputes. Admins reply by email and mark threads resolved.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="py-20 md:py-28 bg-slate-900/40 border-y border-slate-900">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Workflow</p>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Live in minutes</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
+                <div class="hidden md:block absolute top-8 left-[12%] right-[12%] h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent"></div>
+                <div class="relative text-center space-y-3">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">01</div>
+                    <h3 class="font-bold text-white">Register org</h3>
+                    <p class="text-sm text-slate-400">Create your dashboard with verified bank details and get a unique Ref Code.</p>
+                </div>
+                <div class="relative text-center space-y-3">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">02</div>
+                    <h3 class="font-bold text-white">Invite team</h3>
+                    <p class="text-sm text-slate-400">Add co-admins. Share the Ref Code so members can join the organization.</p>
+                </div>
+                <div class="relative text-center space-y-3">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">03</div>
+                    <h3 class="font-bold text-white">Publish dues</h3>
+                    <p class="text-sm text-slate-400">Create levies and fines. Members pay via Paystack with automatic receipts.</p>
+                </div>
+                <div class="relative text-center space-y-3">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">04</div>
+                    <h3 class="font-bold text-white">Govern & hand over</h3>
+                    <p class="text-sm text-slate-400">Dual-consent bank changes. Transfer primary when new excos take office.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECURITY -->
+    <section id="security" class="py-20 md:py-28">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Trust</p>
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-6">Built for accountability</h2>
+                    <ul class="space-y-4">
+                        <li class="flex gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">NUBAN verification</strong> — account names resolved before settlement is saved.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Dual-admin consent</strong> — bank changes need a second admin and supporting documents.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Receipt verification</strong> — every payment has a unique ID admins can validate on demand.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Primary transfer</strong> — clean ownership handovers when executives change.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-white text-sm">Secure by design</p>
+                            <p class="text-xs text-slate-500 font-mono">Passwords hashed · session auth · email alerts</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="credit-card" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-white text-sm">Paystack payments</p>
+                            <p class="text-xs text-slate-500 font-mono">Verified transactions · transparent service fee</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                            <i data-lucide="mail" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-white text-sm">Email notifications</p>
+                            <p class="text-xs text-slate-500 font-mono">Invites, payments, replies, password resets</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA / REGISTER -->
+    <section id="register" class="py-20 md:py-28 border-t border-slate-900">
+        <div class="max-w-3xl mx-auto px-6 text-center">
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-10 md:p-14 shadow-2xl relative overflow-hidden">
+                <div class="absolute inset-0 bg-emerald-500/5 pointer-events-none"></div>
+                <div class="relative space-y-6">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+                        Start your organization on Clearyx
+                    </h2>
+                    <p class="text-slate-400 text-lg max-w-xl mx-auto">
+                        Create a professional finance dashboard in minutes. Verified bank account, Ref Code, and room for your full executive team.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                        <a href="/#register-form" onclick="document.getElementById('register-form')?.scrollIntoView({behavior:'smooth'}); return false;"
+                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base px-8 py-3.5 rounded-xl shadow-xl transition">
+                            Open registration
+                        </a>
+                        <a href="/members/signup" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-slate-700 hover:border-slate-600 text-slate-300 font-semibold text-base px-8 py-3.5 rounded-xl transition">
+                            Join as a member
+                        </a>
+                    </div>
+                    <p class="text-xs text-slate-500 font-mono pt-2">
+                        Already registered?
+                        <a href="/" class="text-emerald-400 hover:underline">Admin sign-in is on this page</a>
+                        ·
+                        <a href="/forgot-password" class="text-slate-400 hover:text-white">Forgot password</a>
+                    </p>
+                    <a href="/terms" class="hover:text-slate-300 transition">Terms And Conditions</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-900 py-12">
+        <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
+                <span class="font-bold text-white">Clearyx</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-6 text-sm text-slate-500">
+                <a href="#features" class="hover:text-slate-300 transition">Features</a>
+                <a href="/members" class="hover:text-slate-300 transition">Members</a>
+                <a href="/forgot-password" class="hover:text-slate-300 transition">Forgot password</a>
+                <a href="/terms" class="hover:text-slate-300 transition">Terms And Conditions</a>
+
+            </div>
+            <p class="text-xs text-slate-600 font-mono">© {{ 2026 }} Clearyx · Organization finance, done properly</p>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard — Clearyx</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
+                C
+            </div>
+            <div>
+                <span class="font-extrabold text-white text-lg tracking-tight">Clearyx Admin</span>
+                <span class="ml-2 text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-mono border border-slate-700">Ref: {{ rep.ref_code }}</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="/admin/members" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i> Organization Members
+            </a>
+            <a href="/admin/messages" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i> Member Messages
+            </a>
+            <a href="/logout" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-rose-400 font-mono transition">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
+        <!-- Header Banner -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800/80 pb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Welcome back, {{ rep.full_name }}</h1>
+                <p class="text-xs text-slate-400 font-mono mt-1">{{ rep.position_held }} • {{ rep.org_name }} ({{ rep.org_type }})</p>
+            </div>
+            <div class="flex items-center gap-3 flex-wrap">
+                <button onclick="openInviteModal()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg transition">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Add Co-Admin
+                </button>
+                <a href="/admin/dues" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                    <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i> Add Dues
+                </a>
+                <div class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl flex items-center gap-2">
+                    <span class="text-[10px] uppercase font-mono text-slate-500">Ref Code</span>
+                    <span class="text-xs font-bold font-mono text-emerald-400" id="ref-code-text">{{ rep.ref_code }}</span>
+                    <button onclick="copyRefCode()" class="text-slate-400 hover:text-white p-1">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% if pending_account_request %}
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase font-mono">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i> Pending Settlement Bank Change Request
+                </div>
+                <span class="text-[10px] bg-amber-500/20 text-amber-300 font-mono px-2.5 py-1 rounded-full border border-amber-500/30">Requires Consent</span>
+            </div>
+            <div class="text-xs text-slate-300 space-y-1 font-mono">
+                <p><strong>Requested By:</strong> {{ pending_account_request.requested_by.full_name }} ({{ pending_account_request.requested_by.position_held }})</p>
+                <p><strong>Proposed Settlement:</strong> {{ pending_account_request.new_bank_name }} — {{ pending_account_request.new_account_number }} ({{ pending_account_request.new_account_name }})</p>
+                <p><strong>Purpose of Change:</strong> "{{ pending_account_request.purpose_of_change }}"</p>
+                <p><strong>Backing Proof:</strong>
+                    <a href="/static/uploads/{{ pending_account_request.document_filename }}" target="_blank" class="text-emerald-400 underline hover:text-emerald-300">View Document</a>
+                </p>
+            </div>
+            {% if pending_account_request.requested_by_id != rep.id %}
+            <div class="pt-2">
+                <button onclick="approveAccountChange('{{ pending_account_request.id }}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-lg inline-flex items-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Accept & Update Settlement Account
+                </button>
+            </div>
+            {% else %}
+            <p class="text-[11px] text-amber-400/80 italic">Awaiting acceptance from another organization administrator.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Stat Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
+                <span class="text-xs text-slate-400 uppercase font-mono tracking-wider">Target Dues Collected</span>
+                <p class="text-3xl font-bold font-mono text-emerald-400 mt-2">₦0.00</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg relative">
+                <div class="flex justify-between items-start">
+                    <span class="text-xs text-slate-400 uppercase font-mono tracking-wider">Settlement Bank</span>
+                    <button onclick="openChangeAccountModal()" class="text-[10px] text-emerald-400 hover:underline font-mono">Edit Details</button>
+                </div>
+                <p class="text-sm font-bold font-mono text-white mt-2">{{ rep.bank_name }}</p>
+                <p class="text-xs text-emerald-400 font-mono mt-0.5">{{ rep.account_number }}</p>
+                <p class="text-[11px] text-slate-400 truncate mt-1">{{ rep.account_name }}</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
+                <span class="text-xs text-slate-400 uppercase font-mono tracking-wider">Active Administrators</span>
+                <p class="text-3xl font-bold font-mono text-indigo-400 mt-2">{{ co_admins|length }}</p>
+            </div>
+        </div>
+
+        <!-- Chart & Calculator -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-400"></i> Account Statement Analytics
+                        </h2>
+                        <p class="text-xs text-slate-400 font-mono mt-0.5">Visualize organization revenues and expenses</p>
+                    </div>
+                    <button onclick="downloadPDFReport()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-lg self-start sm:self-auto">
+                        <i data-lucide="download" class="w-4 h-4"></i> Export PDF
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 text-xs font-mono">
+                    <button onclick="updateChartTimeframe('weekly')" id="tab-weekly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-emerald-400 bg-slate-800 transition">Weekly</button>
+                    <button onclick="updateChartTimeframe('monthly')" id="tab-monthly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Monthly</button>
+                    <button onclick="updateChartTimeframe('quarterly')" id="tab-quarterly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Quarterly</button>
+                    <button onclick="updateChartTimeframe('halfYearly')" id="tab-halfYearly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Half-Yearly</button>
+                    <button onclick="updateChartTimeframe('yearly')" id="tab-yearly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Yearly</button>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="statementChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-mono uppercase">
+                        <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i> Financial Calculator
+                    </h2>
+                    <span id="calc-memory-indicator" class="text-[10px] font-mono text-emerald-400 opacity-0 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">M</span>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-right space-y-1 font-mono">
+                    <div id="calc-history" class="text-[11px] text-slate-500 h-4 truncate"></div>
+                    <div id="calc-display" class="text-2xl font-bold text-emerald-400 truncate tracking-wider">0</div>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-xs font-mono font-bold">
+                    <button onclick="calcMemory('MC')" class="bg-slate-800/60 hover:bg-slate-800 text-rose-400 p-2.5 rounded-lg transition">MC</button>
+                    <button onclick="calcMemory('MR')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">MR</button>
+                    <button onclick="calcMemory('M+')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">M+</button>
+                    <button onclick="calcMemory('M-')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">M-</button>
+                    <button onclick="clearCalc()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 p-2.5 rounded-lg transition">C</button>
+                    <button onclick="backspaceCalc()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-lg transition">⌫</button>
+                    <button onclick="appendCalc('%')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">%</button>
+                    <button onclick="appendCalc('/')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">÷</button>
+                    <button onclick="appendCalc('7')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">7</button>
+                    <button onclick="appendCalc('8')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">8</button>
+                    <button onclick="appendCalc('9')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">9</button>
+                    <button onclick="appendCalc('*')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">×</button>
+                    <button onclick="appendCalc('4')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">4</button>
+                    <button onclick="appendCalc('5')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">5</button>
+                    <button onclick="appendCalc('6')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">6</button>
+                    <button onclick="appendCalc('-')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">-</button>
+                    <button onclick="appendCalc('1')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">1</button>
+                    <button onclick="appendCalc('2')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">2</button>
+                    <button onclick="appendCalc('3')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">3</button>
+                    <button onclick="appendCalc('+')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">+</button>
+                    <button onclick="appendCalc('0')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">0</button>
+                    <button onclick="appendCalc('00')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">00</button>
+                    <button onclick="appendCalc('.')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">.</button>
+                    <button onclick="executeCalc()" class="bg-emerald-600 hover:bg-emerald-500 text-white p-3 rounded-lg shadow-lg transition">=</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Executive Team List — Make Primary lives here -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Executive Team</h2>
+                {% if rep.is_primary %}
+                <p class="text-[10px] text-slate-500 font-mono">Use “Make Primary” to hand over ownership</p>
+                {% endif %}
+            </div>
+            <div class="divide-y divide-slate-800/60">
+                {% for admin in co_admins %}
+                <div class="py-3 flex justify-between items-center text-xs gap-3">
+                    <div class="min-w-0">
+                        <p class="font-bold text-white">
+                            {{ admin.full_name }}
+                            {% if admin.is_primary %}
+                            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded ml-2">Primary</span>
+                            {% endif %}
+                        </p>
+                        <p class="text-slate-400 font-mono text-[11px]">{{ admin.email }} • {{ admin.phone_number }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="font-mono text-slate-300 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700/50">{{ admin.position_held }}</span>
+                        {% if rep.is_primary and not admin.is_primary %}
+                        <button type="button"
+                                onclick="transferPrimary({{ admin.id }}, '{{ admin.full_name|e }}')"
+                                class="text-[10px] text-emerald-400 hover:text-emerald-300 font-mono border border-emerald-500/30 px-2 py-1 rounded-lg hover:bg-emerald-500/10 transition">
+                            Make Primary
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                {% for invite in pending_invites %}
+                <div class="py-3 flex justify-between items-center text-xs">
+                    <div>
+                        <p class="font-bold text-white">{{ invite.full_name }} <span class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded ml-2 font-mono">Invite Pending</span></p>
+                        <p class="text-slate-400 font-mono text-[11px]">{{ invite.email }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono text-slate-400 bg-slate-800/40 px-3 py-1 rounded-lg">{{ invite.position_held }}</span>
+                        <button type="button" onclick="deleteInvite({{ invite.id }}, '{{ invite.full_name|e }}')" class="text-[10px] text-rose-400 hover:text-rose-300 font-mono border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+
+    <!-- PDF template (unchanged) -->
+    <div id="pdf-report-template" class="hidden bg-white text-slate-900 p-8 font-sans space-y-6">
+        <div class="flex justify-between items-center border-b pb-4">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 uppercase tracking-tight">Clearyx Account Statement</h1>
+                <p class="text-xs text-slate-500 font-mono">{{ rep.org_name }} • Financial Statement Report</p>
+            </div>
+            <div class="text-right font-mono text-xs text-slate-600">
+                <p><strong>Generated:</strong> <span id="pdf-date"></span></p>
+                <p><strong>Ref Code:</strong> {{ rep.ref_code }}</p>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4 font-mono text-xs">
+            <div class="p-3 bg-slate-50 border rounded-lg">
+                <p class="text-slate-500">View Mode</p>
+                <p id="pdf-timeframe-label" class="text-sm font-bold text-slate-900 uppercase">Weekly Report</p>
+            </div>
+            <div class="p-3 bg-slate-50 border rounded-lg">
+                <p class="text-slate-500">Total Dues Inflow</p>
+                <p id="pdf-total-inflow" class="text-sm font-bold text-emerald-600">₦0.00</p>
+            </div>
+            <div class="p-3 bg-slate-50 border rounded-lg">
+                <p class="text-slate-500">Net Balance</p>
+                <p id="pdf-net-balance" class="text-sm font-bold text-indigo-600">₦0.00</p>
+            </div>
+        </div>
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-slate-800 uppercase font-mono">Statement Details</h3>
+            <table class="w-full border-collapse text-xs text-left font-mono">
+                <thead>
+                    <tr class="bg-slate-100 border-b text-slate-700">
+                        <th class="p-2 border">Period</th>
+                        <th class="p-2 border">Inflow / Dues (₦)</th>
+                        <th class="p-2 border">Expenses (₦)</th>
+                        <th class="p-2 border">Net Balance (₦)</th>
+                    </tr>
+                </thead>
+                <tbody id="pdf-table-body" class="divide-y"></tbody>
+            </table>
+        </div>
+        <div class="pt-8 border-t text-[10px] text-slate-400 font-mono text-center">
+            Certified Executive Statement • Generated via Clearyx Financial Management System
+        </div>
+    </div>
+
+    <!-- Change Account Modal -->
+    <div id="change-account-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeChangeAccountModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-1">Request Bank Account Update</h3>
+            <p class="text-xs text-slate-400 mb-4">Updates require supporting pictorial documentation and consent from a co-admin.</p>
+            <form onsubmit="submitAccountChangeRequest(event)" class="space-y-3" enctype="multipart/form-data" novalidate>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 font-mono">New Account Number</label>
+                        <span id="bank-verify-status" class="text-[10px] font-mono text-slate-500"></span>
+                    </div>
+                    <input type="text" id="new_account_number" maxlength="10" placeholder="Enter 10-digit NUBAN" oninput="onChangeAccountNumberInput()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Bank</label>
+                    <select id="new_bank_select" onchange="onChangeBankSelect()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <option value="" disabled selected>Enter account number first</option>
+                    </select>
+                    <input type="hidden" id="new_bank_name" value="">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">New Account Name</label>
+                    <input type="text" id="new_account_name" placeholder="Detected after bank is selected (or type manually)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Purpose of Change</label>
+                    <textarea id="purpose_of_change" rows="2" placeholder="e.g. Transitioning to new executive board bank account" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Backing Document / Image Proof</label>
+                    <input type="file" id="document" accept=".png,.jpg,.jpeg,.pdf" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div id="change-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
+                <div class="pt-3 border-t border-slate-800 flex justify-end gap-3">
+                    <button type="button" onclick="closeChangeAccountModal()" class="text-xs text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" id="submit-change-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-5 rounded-xl text-xs transition">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invite Modal -->
+    <div id="invite-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeInviteModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-1">Add Organization Admin</h3>
+            <p class="text-xs text-slate-400 mb-4">An invitation email will be dispatched with a link to setup password access.</p>
+            <form onsubmit="sendAdminInvite(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Full Name</label>
+                    <input type="text" id="invite_fullname" required placeholder="e.g. Jane Doe" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Email Address</label>
+                    <input type="email" id="invite_email" required placeholder="admin@organization.org" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Phone Number</label>
+                    <input type="tel" id="invite_phone" required placeholder="+234 800 000 0000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Position Held</label>
+                    <input type="text" id="invite_position" required placeholder="e.g. Vice President, Assistant Secretary" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="pt-3 border-t border-slate-800 flex justify-end gap-3">
+                    <button type="button" onclick="closeInviteModal()" class="text-xs text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" id="submit-invite-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-5 rounded-xl text-xs transition">Send Invite Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const accountData = {
+            weekly: { labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], inflow: [120000,150000,80000,220000,190000,310000,250000], outflow: [30000,45000,20000,60000,50000,80000,40000] },
+            monthly: { labels: ['Week 1','Week 2','Week 3','Week 4'], inflow: [1200000,1850000,1400000,2100000], outflow: [400000,350000,500000,450000] },
+            quarterly: { labels: ['Q1 (Jan-Mar)','Q2 (Apr-Jun)','Q3 (Jul-Sep)','Q4 (Oct-Dec)'], inflow: [5400000,6200000,7100000,8300000], outflow: [1800000,2100000,1900000,2400000] },
+            halfYearly: { labels: ['H1 (Jan - Jun)','H2 (Jul - Dec)'], inflow: [11600000,15400000], outflow: [3900000,4300000] },
+            yearly: { labels: ['2023','2024','2025','2026'], inflow: [18500000,24000000,29500000,35000000], outflow: [6200000,7800000,8900000,10200000] }
+        };
+        let activeTimeframe = 'weekly';
+        let statementChart = null;
+
+        function initChart() {
+            const ctx = document.getElementById('statementChart').getContext('2d');
+            const data = accountData[activeTimeframe];
+            statementChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { label: 'Inflow / Dues (₦)', data: data.inflow, backgroundColor: 'rgba(16,185,129,0.85)', borderColor: '#10b981', borderWidth: 1, borderRadius: 6 },
+                        { label: 'Expenses (₦)', data: data.outflow, backgroundColor: 'rgba(244,63,94,0.85)', borderColor: '#f43f5e', borderWidth: 1, borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { family: 'monospace', size: 11 } } },
+                        tooltip: { callbacks: { label: c => c.dataset.label + ': ₦' + c.parsed.y.toLocaleString() } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { family: 'monospace', size: 10 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+                        y: { ticks: { color: '#94a3b8', font: { family: 'monospace', size: 10 }, callback: v => '₦' + (v/1000) + 'k' }, grid: { color: 'rgba(51,65,85,0.3)' } }
+                    }
+                }
+            });
+        }
+
+        function updateChartTimeframe(tf) {
+            activeTimeframe = tf;
+            document.querySelectorAll('.timeframe-tab').forEach(btn => {
+                btn.classList.remove('text-emerald-400', 'bg-slate-800');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById('tab-' + tf);
+            if (activeBtn) { activeBtn.classList.add('text-emerald-400', 'bg-slate-800'); activeBtn.classList.remove('text-slate-400'); }
+            const tfData = accountData[tf];
+            statementChart.data.labels = tfData.labels;
+            statementChart.data.datasets[0].data = tfData.inflow;
+            statementChart.data.datasets[1].data = tfData.outflow;
+            statementChart.update();
+        }
+
+        function downloadPDFReport() {
+            const reportTemplate = document.getElementById('pdf-report-template');
+            const tfData = accountData[activeTimeframe];
+            document.getElementById('pdf-date').innerText = new Date().toLocaleDateString();
+            document.getElementById('pdf-timeframe-label').innerText = activeTimeframe.toUpperCase() + ' ACCOUNT REPORT';
+            let totalInflow = tfData.inflow.reduce((a,b)=>a+b,0);
+            let totalOutflow = tfData.outflow.reduce((a,b)=>a+b,0);
+            document.getElementById('pdf-total-inflow').innerText = '₦' + totalInflow.toLocaleString();
+            document.getElementById('pdf-net-balance').innerText = '₦' + (totalInflow-totalOutflow).toLocaleString();
+            const tbody = document.getElementById('pdf-table-body');
+            tbody.innerHTML = '';
+            tfData.labels.forEach((label,i) => {
+                const net = tfData.inflow[i] - tfData.outflow[i];
+                const row = document.createElement('tr');
+                row.innerHTML = `<td class="p-2 border">${label}</td><td class="p-2 border text-emerald-600">₦${tfData.inflow[i].toLocaleString()}</td><td class="p-2 border text-rose-600">₦${tfData.outflow[i].toLocaleString()}</td><td class="p-2 border font-bold">₦${net.toLocaleString()}</td>`;
+                tbody.appendChild(row);
+            });
+            reportTemplate.classList.remove('hidden');
+            html2pdf().set({ margin:0.5, filename:`Account_Statement_${activeTimeframe}_Report.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:'in',format:'letter',orientation:'portrait'} }).from(reportTemplate).save().then(() => reportTemplate.classList.add('hidden'));
+        }
+
+        let calcExpression = '', calcMemoryVal = 0;
+        function appendCalc(val) {
+            const display = document.getElementById('calc-display');
+            if (display.innerText === '0' && !isNaN(val)) calcExpression = val; else calcExpression += val;
+            display.innerText = calcExpression;
+        }
+        function clearCalc() { calcExpression = ''; document.getElementById('calc-display').innerText = '0'; document.getElementById('calc-history').innerText = ''; }
+        function backspaceCalc() { calcExpression = calcExpression.slice(0,-1); document.getElementById('calc-display').innerText = calcExpression || '0'; }
+        function executeCalc() {
+            try {
+                document.getElementById('calc-history').innerText = calcExpression + ' =';
+                let result = eval(calcExpression.replace(/%/g,'/100'));
+                calcExpression = String(result);
+                document.getElementById('calc-display').innerText = result.toLocaleString();
+            } catch(e) { document.getElementById('calc-display').innerText = 'Error'; calcExpression = ''; }
+        }
+        function calcMemory(action) {
+            const display = document.getElementById('calc-display');
+            const currentVal = parseFloat(display.innerText.replace(/,/g,'')) || 0;
+            const indicator = document.getElementById('calc-memory-indicator');
+            if (action === 'M+') calcMemoryVal += currentVal;
+            else if (action === 'M-') calcMemoryVal -= currentVal;
+            else if (action === 'MR') { calcExpression = String(calcMemoryVal); display.innerText = calcMemoryVal.toLocaleString(); }
+            else if (action === 'MC') calcMemoryVal = 0;
+            indicator.style.opacity = calcMemoryVal !== 0 ? '1' : '0';
+        }
+
+        function openInviteModal() { document.getElementById('invite-modal').classList.remove('hidden'); }
+        function closeInviteModal() { document.getElementById('invite-modal').classList.add('hidden'); }
+        function openChangeAccountModal() { document.getElementById('change-account-modal').classList.remove('hidden'); }
+        function closeChangeAccountModal() { document.getElementById('change-account-modal').classList.add('hidden'); }
+
+        let changeMatchedBanks = [], changeVerifyTimeout = null;
+        function onChangeAccountNumberInput() {
+            clearTimeout(changeVerifyTimeout);
+            const accNo = document.getElementById('new_account_number').value.trim().replace(/\D/g,'');
+            document.getElementById('new_account_number').value = accNo;
+            const bankSelect = document.getElementById('new_bank_select');
+            bankSelect.disabled = false; bankSelect.classList.remove('hidden');
+            bankSelect.innerHTML = '<option value="" disabled selected>Enter account number first</option>';
+            document.getElementById('new_bank_name').value = '';
+            document.getElementById('new_account_name').value = '';
+            document.getElementById('bank-verify-status').innerText = '';
+            changeMatchedBanks = [];
+            const manualInput = document.getElementById('new_bank_manual');
+            if (manualInput) { manualInput.classList.add('hidden'); manualInput.disabled = true; }
+            if (accNo.length === 10) changeVerifyTimeout = setTimeout(detectChangeBanks, 400);
+        }
+        async function detectChangeBanks() {
+            const accNo = document.getElementById('new_account_number').value.trim();
+            const statusEl = document.getElementById('bank-verify-status');
+            const bankSelect = document.getElementById('new_bank_select');
+            if (accNo.length !== 10) return;
+            statusEl.className = "text-[10px] font-mono text-amber-400"; statusEl.innerText = "Detecting banks...";
+            bankSelect.innerHTML = '<option value="" disabled selected>Looking up...</option>';
+            try {
+                const res = await fetch('/api/lookup-bank?account_number=' + accNo);
+                const data = await res.json();
+                changeMatchedBanks = data.matched_banks || [];
+                if (changeMatchedBanks.length === 0) {
+                    statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "No bank matched";
+                    bankSelect.innerHTML = '<option value="" disabled selected>No matching bank found</option><option value="__manual__">Enter bank name manually</option>';
+                    return;
+                }
+                statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = changeMatchedBanks.length + ' bank(s) found';
+                bankSelect.innerHTML = '<option value="" disabled selected>Select your bank</option>';
+                changeMatchedBanks.forEach((b,idx) => { const opt = document.createElement('option'); opt.value = String(idx); opt.textContent = b.bank_name; bankSelect.appendChild(opt); });
+                const manualOpt = document.createElement('option'); manualOpt.value = '__manual__'; manualOpt.textContent = 'Other bank (enter manually)'; bankSelect.appendChild(manualOpt);
+                if (changeMatchedBanks.length === 1) { bankSelect.value = '0'; onChangeBankSelect(); }
+            } catch(err) {
+                statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Lookup error";
+                bankSelect.innerHTML = '<option value="" disabled selected>Lookup failed — try again</option>';
+            }
+        }
+        function onChangeBankSelect() {
+            const bankSelect = document.getElementById('new_bank_select');
+            const val = bankSelect.value;
+            const nameInput = document.getElementById('new_account_name');
+            const bankNameInput = document.getElementById('new_bank_name');
+            const statusEl = document.getElementById('bank-verify-status');
+            if (val === '__manual__') {
+                bankSelect.disabled = true; bankSelect.classList.add('hidden');
+                let manualInput = document.getElementById('new_bank_manual');
+                if (!manualInput) {
+                    manualInput = document.createElement('input');
+                    manualInput.type = 'text'; manualInput.id = 'new_bank_manual';
+                    manualInput.placeholder = 'Type bank name e.g. Access Bank';
+                    manualInput.className = 'w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500';
+                    manualInput.oninput = function() { bankNameInput.value = this.value.trim(); resolveChangeManualBank(); };
+                    bankSelect.parentElement.appendChild(manualInput);
+                }
+                manualInput.disabled = false; manualInput.classList.remove('hidden');
+                nameInput.value = ''; statusEl.innerText = '';
+                return;
+            }
+            const manualInput = document.getElementById('new_bank_manual');
+            if (manualInput) { manualInput.classList.add('hidden'); manualInput.disabled = true; }
+            bankSelect.disabled = false; bankSelect.classList.remove('hidden');
+            const idx = parseInt(val,10);
+            if (isNaN(idx) || !changeMatchedBanks[idx]) { bankNameInput.value = ''; nameInput.value = ''; return; }
+            const bank = changeMatchedBanks[idx];
+            bankNameInput.value = bank.bank_name; nameInput.value = bank.account_name;
+            statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = "Verified";
+        }
+        async function resolveChangeManualBank() {
+            const accNo = document.getElementById('new_account_number').value.trim();
+            const bankName = (document.getElementById('new_bank_manual') && document.getElementById('new_bank_manual').value.trim()) || '';
+            const nameInput = document.getElementById('new_account_name');
+            const statusEl = document.getElementById('bank-verify-status');
+            if (accNo.length !== 10 || bankName.length < 3) return;
+            statusEl.className = "text-[10px] font-mono text-amber-400"; statusEl.innerText = "Verifying...";
+            try {
+                const res = await fetch('/api/lookup-custom-bank?account_number=' + accNo + '&bank_name=' + encodeURIComponent(bankName));
+                const data = await res.json();
+                if (res.ok && data.account_name) { nameInput.value = data.account_name; statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = "Verified"; }
+                else { nameInput.value = ''; statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Not found — enter name manually"; }
+            } catch(err) { statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Lookup error"; }
+        }
+        function showChangeError(msg) { const errEl = document.getElementById('change-error'); errEl.innerText = msg; errEl.classList.remove('hidden'); }
+
+        async function submitAccountChangeRequest(e) {
+            e.preventDefault(); e.stopPropagation();
+            document.getElementById('change-error').classList.add('hidden');
+            let bankName = document.getElementById('new_bank_name').value.trim();
+            const manualBank = document.getElementById('new_bank_manual');
+            if (manualBank && !manualBank.classList.contains('hidden') && manualBank.value.trim()) { bankName = manualBank.value.trim(); document.getElementById('new_bank_name').value = bankName; }
+            const accNo = document.getElementById('new_account_number').value.trim();
+            const accName = document.getElementById('new_account_name').value.trim();
+            const purpose = document.getElementById('purpose_of_change').value.trim();
+            const docFile = document.getElementById('document').files[0];
+            if (!accNo || accNo.length !== 10) { showChangeError("Enter a valid 10-digit account number."); return; }
+            if (!bankName) { showChangeError("Please select or enter a bank."); return; }
+            if (!accName) { showChangeError("Account name is required."); return; }
+            if (!purpose) { showChangeError("Purpose of change is required."); return; }
+            if (!docFile) { showChangeError("Please upload a proof document (PNG, JPG, or PDF)."); return; }
+            const btn = document.getElementById('submit-change-btn');
+            btn.innerText = "Submitting..."; btn.disabled = true;
+            const formData = new FormData();
+            formData.append('new_bank_name', bankName);
+            formData.append('new_account_number', accNo);
+            formData.append('new_account_name', accName);
+            formData.append('purpose_of_change', purpose);
+            formData.append('document', docFile);
+            try {
+                const res = await fetch('/api/request-account-change', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (res.ok) { alert(data.message); location.reload(); }
+                else showChangeError(data.error || "Failed to submit request.");
+            } catch(err) { showChangeError("Server error."); }
+            finally { btn.innerText = "Submit Request"; btn.disabled = false; }
+        }
+
+        async function approveAccountChange(requestId) {
+            if (!confirm("Are you sure you want to accept and apply these bank details across the entire organization?")) return;
+            try {
+                const res = await fetch(`/api/approve-account-change/${requestId}`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) { alert(data.message); location.reload(); }
+                else alert(data.error || "Failed to approve request.");
+            } catch(err) { alert("Server error."); }
+        }
+
+        async function sendAdminInvite(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-invite-btn');
+            btn.innerText = "Sending..."; btn.disabled = true;
+            const payload = {
+                full_name: document.getElementById('invite_fullname').value,
+                email: document.getElementById('invite_email').value,
+                phone_number: document.getElementById('invite_phone').value,
+                position_held: document.getElementById('invite_position').value
+            };
+            try {
+                const res = await fetch('/api/invite-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (res.ok) { alert(data.message); location.reload(); }
+                else alert(data.error || 'Failed to send invite.');
+            } catch(err) { alert('Server error.'); }
+            finally { btn.innerText = "Send Invite Email"; btn.disabled = false; }
+        }
+
+        function copyRefCode() {
+            const code = document.getElementById('ref-code-text').innerText;
+            navigator.clipboard.writeText(code).then(() => alert(`Copied Reference Code: ${code}`));
+        }
+
+        async function deleteInvite(inviteId, name) {
+            if (!confirm("Cancel the pending invite for " + name + "?")) return;
+            try {
+                const res = await fetch('/api/delete-invite/' + inviteId, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message + (data.email_sent === false && data.email_error ? "\n(Email notice failed: " + data.email_error + ")" : ""));
+                    location.reload();
+                } else alert(data.error || "Failed to delete invite.");
+            } catch(err) { alert("Server error."); }
+        }
+
+        async function transferPrimary(adminId, name) {
+            if (!confirm(`Transfer primary admin role to ${name}?\n\nYou will become a co-admin. Only the new primary can transfer it again.`)) return;
+            try {
+                const res = await fetch('/api/admin/transfer-primary', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ admin_id: adminId })
+                });
+                const data = await res.json();
+                if (res.ok) { alert(data.message || 'Primary role transferred.'); location.reload(); }
+                else alert(data.error || 'Transfer failed.');
+            } catch(err) { console.error(err); alert('Server error.'); }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initChart();
+        });
+    </script>
+</body>
+</html>

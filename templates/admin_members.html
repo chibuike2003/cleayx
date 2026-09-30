@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Members — {{ org.org_name }} Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <a href="/admin/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </a>
+            <span class="font-extrabold text-white text-lg tracking-tight">{{ org.org_name }} Admin</span>
+        </div>
+        <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-mono">
+            Ref: {{ org.ref_code }}
+        </span>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 py-10 space-y-6">
+        <!-- Header & Search -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Organization Members</h1>
+                <p class="text-xs text-slate-400 font-mono mt-1">
+                    Total Joined: <span class="text-emerald-400 font-bold">{{ members|length }}</span> member(s)
+                </p>
+            </div>
+            
+            <div class="relative w-full md:w-80">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="member-search" onkeyup="filterMembers()" placeholder="Search members..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
+            </div>
+        </div>
+
+        <!-- Members Table -->
+        {% if members %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 bg-slate-950/50 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+                            <th class="py-3.5 px-4">Member</th>
+                            <th class="py-3.5 px-4">Contact Info</th>
+                            <th class="py-3.5 px-4">Location</th>
+                            <th class="py-3.5 px-4">Date Joined</th>
+                            <th class="py-3.5 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-xs font-mono" id="members-list">
+                        {% for m in members %}
+                        <tr class="member-row hover:bg-slate-800/30 transition" data-search="{{ m.full_name | lower }} {{ m.email | lower }} {{ m.local_government | lower }} {{ m.state_of_origin | lower }}">
+                            <td class="py-3.5 px-4">
+                                <div class="flex items-center gap-3">
+                                    {% if m.picture_filename %}
+                                    <img src="/static/uploads/{{ m.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-700">
+                                    {% else %}
+                                    <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-xs">
+                                        {{ m.full_name[0] if m.full_name else 'M' }}
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <p class="font-bold text-white font-sans text-sm">{{ m.full_name }}</p>
+                                        <p class="text-[10px] text-slate-500">ID: #{{ m.id }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 space-y-0.5">
+                                <p class="text-slate-300">{{ m.email }}</p>
+                                <p class="text-[11px] text-slate-500">{{ m.phone_number }}</p>
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-300">
+                                {{ m.local_government }}, {{ m.state_of_origin }}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-400">
+                                {{ m.joined_at.strftime('%d %b %Y') if m.joined_at else 'N/A' }}
+                            </td>
+                            <td class="py-3.5 px-4 text-right">
+                                <div class="flex items-center justify-end gap-2">
+                                    <button onclick="openEditModal('{{ m.id }}')" class="p-1.5 bg-slate-800 hover:bg-emerald-600/20 text-slate-400 hover:text-emerald-400 rounded-lg border border-slate-700/60 transition" title="Edit Member">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="deleteMember('{{ m.id }}', '{{ org.id }}', '{{ m.full_name }}')" class="p-1.5 bg-slate-800 hover:bg-rose-600/20 text-slate-400 hover:text-rose-400 rounded-lg border border-slate-700/60 transition" title="Delete Member">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p id="no-results" class="hidden text-xs text-slate-500 font-mono text-center py-8">No matching members found.</p>
+        {% else %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-500 font-mono text-xs">
+            No members have joined this organization yet.
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- Edit Member Modal -->
+    <div id="edit-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button type="button" onclick="closeEditModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-4">Edit Member Profile</h3>
+            <form onsubmit="submitEditMember(event)" class="space-y-3 font-mono text-xs">
+                <input type="hidden" id="edit_member_id">
+                
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Full Name</label>
+                    <input type="text" id="edit_full_name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Email</label>
+                        <input type="email" id="edit_email" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Phone Number</label>
+                        <input type="text" id="edit_phone" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">State</label>
+                        <input type="text" id="edit_state" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">LGA</label>
+                        <input type="text" id="edit_lga" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div id="edit-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
+
+                <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+                    <button type="button" onclick="closeEditModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2 rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="submit" id="save-edit-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl transition">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function filterMembers() {
+            const query = document.getElementById('member-search').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('.member-row');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const searchData = row.getAttribute('data-search') || '';
+                if (searchData.includes(query)) {
+                    row.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+
+            const noResults = document.getElementById('no-results');
+            if (noResults) {
+                if (visibleCount === 0 && rows.length > 0) {
+                    noResults.classList.remove('hidden');
+                } else {
+                    noResults.classList.add('hidden');
+                }
+            }
+        }
+
+        async function openEditModal(memberId) {
+            try {
+                const res = await fetch(`/api/admin/members/${memberId}`);
+                if (!res.ok) throw new Error("Failed to fetch member");
+                const data = await res.json();
+
+                document.getElementById('edit_member_id').value = data.id;
+                document.getElementById('edit_full_name').value = data.full_name;
+                document.getElementById('edit_email').value = data.email;
+                document.getElementById('edit_phone').value = data.phone_number;
+                document.getElementById('edit_state').value = data.state_of_origin;
+                document.getElementById('edit_lga').value = data.local_government;
+
+                document.getElementById('edit-error').classList.add('hidden');
+                document.getElementById('edit-modal').classList.remove('hidden');
+            } catch (err) {
+                alert("Could not load member details.");
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        async function submitEditMember(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('edit-error');
+            errEl.classList.add('hidden');
+
+            const btn = document.getElementById('save-edit-btn');
+            btn.innerText = 'Saving...';
+            btn.disabled = true;
+
+            const payload = {
+                member_id: document.getElementById('edit_member_id').value,
+                full_name: document.getElementById('edit_full_name').value,
+                email: document.getElementById('edit_email').value,
+                phone_number: document.getElementById('edit_phone').value,
+                state_of_origin: document.getElementById('edit_state').value,
+                local_government: document.getElementById('edit_lga').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/members/edit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    errEl.innerText = data.error || 'Failed to update member.';
+                    errEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errEl.innerText = 'Server error.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.innerText = 'Save Changes';
+                btn.disabled = false;
+            }
+        }
+
+        async function deleteMember(memberId, orgId, memberName) {
+            if (!confirm(`Are you sure you want to remove ${memberName} from this organization?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/members/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ member_id: memberId, org_id: orgId })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.error || 'Failed to delete member.');
+                }
+            } catch (err) {
+                alert('Server error while removing member.');
+            }
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

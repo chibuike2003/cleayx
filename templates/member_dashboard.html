@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Dashboard — Clearyx</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">C</div>
+            <span class="font-extrabold text-white text-lg tracking-tight">Clearyx Members</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <img src="/static/uploads/{{ member.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-700">
+                <span class="text-xs text-slate-300 font-mono hidden sm:inline">{{ member.full_name }}</span>
+            </div>
+            <a href="/members/logout" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-rose-400 font-mono transition">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
+        <div class="border-b border-slate-800/80 pb-6">
+            <h1 class="text-2xl font-bold text-white tracking-tight">Welcome, {{ member.full_name }}</h1>
+            <p class="text-xs text-slate-400 font-mono mt-1">{{ member.email }} · {{ member.phone_number }} · {{ member.local_government }}, {{ member.state_of_origin }}</p>
+        </div>
+
+        <section class="space-y-3">
+            <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">My Organizations</h2>
+            {% if memberships %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {% for m in memberships %}
+                <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-bold text-white">{{ m.org_name }}</p>
+                        <p class="text-[11px] text-slate-400 font-mono mt-0.5">{{ m.org_type }} · Ref: {{ m.ref_code }}</p>
+                        <p class="text-[10px] text-emerald-400 font-mono mt-2">Joined {{ m.joined_at.strftime('%d %b %Y') if m.joined_at else '' }} · {{ m.status }}</p>
+                    </div>
+                    <div class="pt-2 border-t border-emerald-500/10 flex justify-end">
+                        <a href="/members/pay-dues?org_id={{ m.org_id or m.id }}" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-lg">
+                            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-500 font-mono">You have not joined any organization yet. Browse below and enter a reference code to join.</p>
+            {% endif %}
+        </section>
+
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Available Organizations</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Click an organization and enter its <strong class="text-slate-300">reference code</strong> to join and pay dues into its settlement account.</p>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="org-search-input" onkeyup="filterOrganizations()" placeholder="Search organizations..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
+                </div>
+            </div>
+
+            {% if organizations %}
+            <div class="space-y-3" id="org-list">
+                {% for org in organizations %}
+                <div class="org-card bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4" data-search="{{ org.org_name | lower }} {{ org.org_type | lower }}">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm font-bold text-white">{{ org.org_name }}</h3>
+                            <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono border border-slate-700">{{ org.org_type }}</span>
+                            {% if org.joined %}
+                            <span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-mono border border-emerald-500/30">Joined</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-[10px] text-slate-500 font-mono">{{ org.admin_count }} admin(s) · {{ org.member_count }} member(s)</p>
+                    </div>
+                    <div>
+                        {% if org.joined %}
+                        <a href="/members/pay-dues?org_id={{ org.id or org.org_id }}" class="inline-flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-300 hover:text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
+                        </a>
+                        {% else %}
+                        <button type="button" onclick="openJoinModal('{{ org.ref_code }}', '{{ org.org_name }}')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg">
+                            <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Join
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p id="no-search-results" class="hidden text-xs text-slate-500 font-mono text-center py-6">No matching organizations found.</p>
+            {% else %}
+            <p class="text-xs text-slate-500 font-mono">No organizations registered yet.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <div id="join-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button type="button" onclick="closeJoinModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-1">Join Organization</h3>
+            <p class="text-xs text-slate-400 mb-4">Enter the reference code for <span id="join-org-name" class="text-emerald-400 font-mono"></span> to confirm membership.</p>
+            <form onsubmit="submitJoin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Organization Reference Code</label>
+                    <input type="text" id="join_ref_code" required placeholder="e.g. CLX-ABC123" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono uppercase">
+                    <p class="text-[10px] text-slate-500 mt-1 font-mono">Expected: <span id="join-expected-ref" class="text-slate-400"></span></p>
+                </div>
+                <div id="join-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
+                <button type="submit" id="join-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                    Confirm & Join
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let expectedRef = '';
+
+        function openJoinModal(refCode, orgName) {
+            expectedRef = (refCode || '').toUpperCase();
+            document.getElementById('join-org-name').innerText = orgName;
+            document.getElementById('join-expected-ref').innerText = expectedRef;
+            document.getElementById('join_ref_code').value = '';
+            document.getElementById('join-error').classList.add('hidden');
+            document.getElementById('join-modal').classList.remove('hidden');
+        }
+
+        function closeJoinModal() {
+            document.getElementById('join-modal').classList.add('hidden');
+        }
+
+        function filterOrganizations() {
+            const query = document.getElementById('org-search-input').value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.org-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search') || '';
+                if (searchData.includes(query)) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            const noResultsEl = document.getElementById('no-search-results');
+            if (noResultsEl) {
+                if (visibleCount === 0 && cards.length > 0) {
+                    noResultsEl.classList.remove('hidden');
+                } else {
+                    noResultsEl.classList.add('hidden');
+                }
+            }
+        }
+
+        async function submitJoin(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('join-error');
+            errEl.classList.add('hidden');
+            const code = document.getElementById('join_ref_code').value.trim().toUpperCase();
+            if (!code) {
+                errEl.innerText = 'Enter the organization reference code.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (expectedRef && code !== expectedRef) {
+                errEl.innerText = 'Reference code does not match this organization. Check and try again.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            const btn = document.getElementById('join-submit-btn');
+            btn.innerText = 'Joining...';
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/members/join-org', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ref_code: code })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    errEl.innerText = data.error || 'Failed to join.';
+                    errEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errEl.innerText = 'Server error.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.innerText = 'Confirm & Join';
+                btn.disabled = false;
+            }
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

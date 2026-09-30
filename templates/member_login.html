@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Sign In — Clearyx</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center">
+        <a href="/" class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">C</div>
+            <span class="font-extrabold text-white text-lg">Clearyx Members</span>
+        </a>
+        <a href="/members/signup" class="text-xs text-emerald-400 hover:text-emerald-300 font-mono">Create account</a>
+    </nav>
+
+    <main class="flex-1 flex items-center justify-center px-6 py-12">
+        <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+            <h1 class="text-xl font-bold text-white mb-1">Member Sign In</h1>
+            <p class="text-xs text-slate-400 mb-5">Use your email or phone number and password.</p>
+
+            {% if error %}
+            <div class="mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="/members/login" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Email or Phone</label>
+                    <input type="text" name="identifier" required placeholder="you@email.com or +234..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Password</label>
+                    <input type="password" name="password" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg">
+                    Sign In
+                </button>
+                <a href="/forgot-password" class="text-sm text-indigo-600 hover:underline">Forgot password?</a>
+            </form>
+            <p class="text-center text-[11px] text-slate-500 mt-4 font-mono">
+                Admin? <a href="/login" class="text-emerald-400 hover:underline">Organization login</a>
+            </p>
+        </div>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
