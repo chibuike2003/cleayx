@@ -1,66 +1,33 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clearyx — Professional Dues, Fines & Organization Finance</title>
+{% extends 'base.html' %}
+{% block title %}Clearyx — Professional Dues, Fines & Organization Finance{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 font-sans antialiased{% endblock %}
+{% block head %}
     <meta name="description" content="Clearyx helps Nigerian organizations collect dues, issue fines, settle to verified bank accounts, and run multi-admin executive teams — with receipts, verification, and full transparency.">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-                    },
-                    colors: {
-                        clearyx: {
-                            400: '#34d399',
-                            500: '#10b981',
-                            600: '#059669',
-                        }
-                    },
-                    animation: {
-                        'fade-up': 'fadeUp 0.7s ease-out forwards',
-                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    },
-                    keyframes: {
-                        fadeUp: {
-                            '0%': { opacity: '0', transform: 'translateY(24px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        html { scroll-behavior: smooth; }
-        .gradient-text {
-            background: linear-gradient(135deg, #34d399 0%, #10b981 40%, #6ee7b7 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .hero-glow {
-            background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
-        }
-        .card-glow:hover {
-            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 20px 40px -12px rgba(16, 185, 129, 0.15);
-        }
-        .grid-bg {
-            background-image:
-                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-            background-size: 48px 48px;
-        }
+    html { scroll-behavior: smooth; }
+    .gradient-text {
+    background: linear-gradient(135deg, #34d399 0%, #10b981 40%, #6ee7b7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    }
+    .hero-glow {
+    background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
+    }
+    .card-glow:hover {
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 20px 40px -12px rgba(16, 185, 129, 0.15);
+    }
+    .grid-bg {
+    background-image:
+    linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    }
     </style>
-</head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased">
+{% endblock %}
+{% block content %}
 
     <!-- NAV -->
     <nav class="fixed top-0 inset-x-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
@@ -656,5 +623,4 @@
             }
         }
     </script>
-</body>
-</html>
+{% endblock %}

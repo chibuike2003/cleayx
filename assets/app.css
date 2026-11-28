@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Print: hide interactive chrome on receipts and certificates */
+@media print {
+  nav, button, .no-print { display: none !important; }
+  body { background: #fff !important; color: #0f172a !important; }
+}

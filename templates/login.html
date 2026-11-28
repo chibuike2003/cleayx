@@ -1,13 +1,7 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Organization Admin Sign In — Clearyx</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 font-sans">
+{% extends 'base.html' %}
+{% block title %}Organization Admin Sign In — Clearyx{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 font-sans{% endblock %}
+{% block content %}
     <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
         <a href="/" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white mb-6 font-mono transition">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to home
@@ -51,5 +45,4 @@
         </form>
     </div>
     <script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}

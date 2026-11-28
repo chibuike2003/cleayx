@@ -1,16 +1,11 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Executive Dashboard — Clearyx</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="/static/clearyx.js"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+{% extends 'base.html' %}
+{% block title %}Executive Dashboard — Clearyx{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
+{% block head %}
+    <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}?v={{ asset_version }}"></script>
+    <script src="{{ url_for('static', filename='vendor/html2pdf.bundle.min.js') }}?v={{ asset_version }}"></script>
+{% endblock %}
+{% block content %}
     <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
@@ -69,6 +64,9 @@
                 <button onclick="toggleFinancialTransparency()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-mono font-bold border transition {{ 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' if rep.share_financials_with_members else 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white' }}" title="Allow active members to view read-only treasury summary">
                     <i data-lucide="eye" class="w-3.5 h-3.5"></i> Member Transparency: {{ 'ON' if rep.share_financials_with_members else 'OFF' }}
                 </button>
+                <button onclick="toggleDirectoryListing()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-mono font-bold border transition {{ 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' if rep.list_in_directory else 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white' }}" title="List your organization (name and type only) in the member directory">
+                    <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Directory: {{ 'LISTED' if rep.list_in_directory else 'PRIVATE' }}
+                </button>
                 <div class="bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
                     <span class="text-[10px] uppercase font-mono text-slate-500">Ref</span>
                     <span class="text-xs font-bold font-mono text-emerald-400" id="ref-code-text">{{ rep.ref_code }}</span>
@@ -78,6 +76,13 @@
                 </div>
             </div>
         </div>
+
+        {% if audit_chain_broken_at %}
+        <div class="bg-rose-500/10 border border-rose-500/40 rounded-xl p-4 text-xs text-rose-300 font-mono flex items-start gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span><strong>Audit chain broken</strong> at entry #{{ audit_chain_broken_at }} — an audit record was altered or removed outside the app. Contact platform support.</span>
+        </div>
+        {% endif %}
 
         {% if pending_account_request %}
         <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5 space-y-3">
@@ -123,7 +128,7 @@
             <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
                 <span class="text-[11px] text-slate-400 uppercase font-mono tracking-wider">Total Expenses Logged</span>
                 <p class="text-2xl font-bold font-mono text-rose-400 mt-2">₦{{ "{:,.2f}".format(total_expenses if total_expenses is defined else 0.0) }}</p>
-                <p class="text-[10px] text-slate-500 font-mono mt-1">Net Balance: <span class="text-indigo-400">₦{{ "{:,.2f}".format(net_balance if net_balance is defined else 0.0) }}</span></p>
+                <p class="text-[10px] text-slate-500 font-mono mt-1">Net Balance: <span class="text-indigo-400">{{ (net_balance if net_balance is defined else 0)|naira }}</span></p>
             </div>
             <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg relative">
                 <div class="flex justify-between items-start">
@@ -257,6 +262,8 @@
                             <td class="py-2.5 px-3">
                                 {% if exp.status == 'PENDING_APPROVAL' %}
                                 <span class="px-2 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full text-[10px]">Pending Co-Admin</span>
+                                {% elif exp.status == 'PENDING_DELETION' %}
+                                <span class="px-2 py-0.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded-full text-[10px]" title="Requested by {{ exp.deletion_requested_by.full_name if exp.deletion_requested_by else 'an admin' }}">Deletion Pending</span>
                                 {% else %}
                                 <span class="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-[10px]">✓ Verified{% if exp.approved_by %} ({{ exp.approved_by.full_name.split(' ')[0] }}){% endif %}</span>
                                 {% endif %}
@@ -275,9 +282,16 @@
                                     ✓ Countersign
                                 </button>
                                 {% endif %}
+                                {% if exp.status == 'PENDING_DELETION' %}
+                                    {% if exp.deletion_requested_by_id != rep.id %}
+                                    <button onclick="deleteExpense({{ exp.id }}, true)" class="px-2 py-1 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold rounded-lg transition" title="Confirm removal">Confirm Delete</button>
+                                    {% endif %}
+                                    <button onclick="cancelExpenseDeletion({{ exp.id }})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold rounded-lg transition">Keep</button>
+                                {% else %}
                                 <button onclick="deleteExpense({{ exp.id }})" class="text-slate-500 hover:text-rose-400 p-1" title="Delete Expense">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -682,8 +696,25 @@
             finally { btn.disabled = false; btn.innerText = "Save Expense"; }
         }
 
-        async function deleteExpense(id) {
-            if (!confirm("Remove this expense record from the organization statement?")) return;
+        async function cancelExpenseDeletion(id) {
+            try {
+                const res = await fetch('/api/admin/expenses/cancel-deletion/' + id, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Could not cancel.', 'error');
+            } catch (err) { showToast('Server error.', 'error'); }
+        }
+
+        async function toggleDirectoryListing() {
+            try {
+                const res = await fetch('/api/admin/toggle-directory-listing', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Could not update listing.', 'error');
+            } catch (err) { showToast('Server error.', 'error'); }
+        }
+
+        async function deleteExpense(id, confirming) {
+            const prompt = confirming ? "Confirm permanent removal of this expense from the organization statement?" : "Remove this expense record from the organization statement? Verified expenses need a second admin to confirm.";
+            if (!confirm(prompt)) return;
             try {
                 const res = await fetch('/api/admin/expenses/delete/' + id, { method: 'POST' });
                 const data = await res.json();
@@ -714,7 +745,7 @@
         function openInviteQrModal() {
             const joinUrl = window.location.origin + '/members/join/' + {{ rep.ref_code|tojson }};
             document.getElementById('org-join-url-text').innerText = joinUrl;
-            document.getElementById('org-join-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(joinUrl);
+            document.getElementById('org-join-qr-img').src = '/qr.svg?data=' + encodeURIComponent(joinUrl);
             document.getElementById('invite-qr-modal').classList.remove('hidden');
         }
         function closeInviteQrModal() {
@@ -921,5 +952,4 @@
             initChart();
         });
     </script>
-</body>
-</html>
+{% endblock %}

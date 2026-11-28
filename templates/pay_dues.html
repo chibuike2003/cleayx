@@ -1,16 +1,11 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pay Dues — {{ org.org_name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://js.paystack.co/v1/inline.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="/static/clearyx.js"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+{% extends 'base.html' %}
+{% block title %}Pay Dues — {{ org.org_name }}{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
+{% block head %}
+    <script src="https://js.paystack.co/v2/inline.js"></script>
+    <script src="{{ url_for('static', filename='vendor/html2pdf.bundle.min.js') }}?v={{ asset_version }}"></script>
+{% endblock %}
+{% block content %}
     <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <a href="/members/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition" title="Back to Dashboard">
@@ -136,7 +131,7 @@
                 </div>
                 <div class="p-3.5 bg-slate-950 border border-slate-800 rounded-xl">
                     <p class="text-slate-400 text-[10px] uppercase">Net Treasury Balance</p>
-                    <p class="text-lg font-bold text-indigo-400 mt-1">₦{{ "{:,.2f}".format(org_financial_summary.net_balance) }}</p>
+                    <p class="text-lg font-bold text-indigo-400 mt-1">{{ org_financial_summary.net_balance|naira }}</p>
                 </div>
             </div>
             {% if org_financial_summary.recent_expenses %}
@@ -179,7 +174,7 @@
             </h2>
             <div class="space-y-3">
                 {% for due in dues %}
-                {% set paid_so_far = (due_paid_map.get(due.id, 0.0) if due_paid_map is defined else ((due.amount | float) if due.id in paid_due_ids else 0.0)) %}
+                {% set paid_so_far = (due_paid_map.get(due.id, 0) | float) %}
                 {% set rem_balance = ((due.amount | float) - paid_so_far) %}
                 <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div class="space-y-1 flex-1">
@@ -406,18 +401,12 @@
 
             qrImg.onload = runOnce;
             qrImg.onerror = runOnce;
-            qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(verifyUrl);
+            qrImg.src = '/qr.svg?data=' + encodeURIComponent(verifyUrl);
             setTimeout(runOnce, 1200);
         }
 
         function notify(message, type) {
             if (window.showToast) showToast(message, type || 'info', 6000); else alert(message);
-        }
-
-        function newPaymentRef() {
-            const bytes = new Uint8Array(8);
-            (window.crypto || window.msCrypto).getRandomValues(bytes);
-            return 'CLX_' + Date.now().toString(36) + '_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
         }
 
         let paymentInFlight = false;
@@ -446,98 +435,63 @@
             payWithPaystack('due', dueId, chosen, '', chosen);
         }
 
-        function payWithPaystack(type, itemId, baseAmount, customNote = '', installmentAmount = null) {
-            const email = {{ (member.email if member else "")|tojson }};
-            const memberId = {{ (member.id if member else 0)|tojson }};
-            const paystackKey = {{ (config.PAYSTACK_PUBLIC_KEY or "")|tojson }};
-            const orgRefCode = {{ org.ref_code|tojson }};
-            const subaccountCode = {{ (org.subaccount_code or "")|tojson }};
-
+        async function payWithPaystack(type, itemId, baseAmount, customNote = '', installmentAmount = null) {
             if (paymentInFlight) return;
-
-            if (!email) {
-                notify("Member email missing. Please log in again.", 'error');
-                return;
-            }
-
-            if (!paystackKey || paystackKey === "" || paystackKey === "None") {
-                notify("Online payments are not configured yet. Please contact your organization administrators.", 'error');
-                return;
-            }
-
             if (typeof PaystackPop === 'undefined') {
                 notify("The payment window could not load. Check your connection and refresh the page.", 'error');
                 return;
             }
+            paymentInFlight = true;
+            const body = { type: type, ref_code: {{ org.ref_code|tojson }} };
+            if (type === 'due') body.due_id = itemId;
+            if (type === 'fine') body.fine_id = itemId;
+            if (type === 'donation') { body.amount = String(baseAmount); body.note = customNote; }
+            if (installmentAmount !== null) body.installment_amount = String(installmentAmount);
 
-            const serviceFee = {{ service_fee|tojson }};
-            const totalAmountNaira = parseFloat(baseAmount) + serviceFee;
-
+            let init;
             try {
-                const setupConfig = {
-                    key: paystackKey,
-                    email: email,
-                    amount: Math.round(totalAmountNaira * 100), // Convert to Kobo
-                    currency: 'NGN',
-                    ref: newPaymentRef(),
-                    metadata: {
-                        member_id: memberId,
-                        ref_code: orgRefCode,
-                        type: type,
-                        due_id: type === 'due' ? itemId : null,
-                        fine_id: type === 'fine' ? itemId : null,
-                        donation_amount: type === 'donation' ? baseAmount : null,
-                        installment_amount: installmentAmount,
-                        note: type === 'donation' ? customNote : null
-                    },
-                    callback: function(response) {
-                        paymentInFlight = true;
-                        notify('Payment received — verifying with Paystack…', 'info');
-                        fetch('/api/payments/verify', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                reference: response.reference,
-                                type: type,
-                                ref_code: orgRefCode,
-                                due_id: type === 'due' ? itemId : null,
-                                fine_id: type === 'fine' ? itemId : null,
-                                donation_amount: type === 'donation' ? baseAmount : null,
-                                installment_amount: installmentAmount,
-                                note: type === 'donation' ? customNote : null
-                            })
-                        })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.receipt_id) {
-                                const msg = `Payment successful! Receipt ID: ${data.receipt_id}. Your PDF receipt is available below.`;
-                                if (window.toastAndReload) toastAndReload(msg, 'success'); else { alert(msg); location.reload(); }
-                            } else {
-                                paymentInFlight = false;
-                                notify('Payment completed, but verification failed: ' + (data.error || data.message || 'Unknown error') + ` (Ref: ${response.reference}). Contact your admins with this reference.`, 'error');
-                            }
-                        })
-                        .catch(err => {
-                            paymentInFlight = false;
-                            notify(`We could not confirm your payment yet (Ref: ${response.reference}). It will be reconciled automatically; refresh in a minute.`, 'warning');
-                        });
-                    },
-                    onClose: function() {}
-                };
-
-                // Automatic Paystack Subaccount Split Settlement when org subaccount is active
-                if (subaccountCode) {
-                    setupConfig.subaccount = subaccountCode;
-                    setupConfig.transaction_charge = Math.round(serviceFee * 100); // platform fee in kobo goes to Clearyx
-                    setupConfig.bearer = 'subaccount';
-                }
-
-                const handler = PaystackPop.setup(setupConfig);
-                handler.openIframe();
+                // The server fixes the amount, fee and settlement account; we only receive an access code.
+                const res = await fetch('/api/payments/initialize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                init = await res.json();
+                if (!res.ok) throw new Error(init.error || 'Could not start the payment.');
             } catch (err) {
-                notify('Could not initialize payment window. Please try again.', 'error');
+                paymentInFlight = false;
+                notify(err.message || 'Could not start the payment. Please try again.', 'error');
+                return;
+            }
+
+            const popup = new PaystackPop();
+            popup.resumeTransaction(init.access_code, {
+                onSuccess: (tx) => verifyPayment(tx.reference || init.reference),
+                onCancel: () => { paymentInFlight = false; notify('Payment cancelled. You have not been charged.', 'info'); },
+                onError: (error) => { paymentInFlight = false; notify((error && error.message) || 'The payment could not be completed.', 'error'); }
+            });
+        }
+
+        async function verifyPayment(reference) {
+            notify('Payment received — verifying with Paystack…', 'info');
+            try {
+                const res = await fetch('/api/payments/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reference: reference })
+                });
+                const data = await res.json();
+                if (data.receipt_id) {
+                    const msg = `Payment successful! Receipt ID: ${data.receipt_id}. Your PDF receipt is available below.`;
+                    if (window.toastAndReload) toastAndReload(msg, 'success'); else { alert(msg); location.reload(); }
+                    return;
+                }
+                paymentInFlight = false;
+                notify(`Payment completed, but verification failed: ${data.error || 'Unknown error'} (Ref: ${reference}). Contact your admins with this reference.`, 'error');
+            } catch (err) {
+                paymentInFlight = false;
+                notify(`We could not confirm your payment yet (Ref: ${reference}). It will be reconciled automatically; refresh in a minute.`, 'warning');
             }
         }
     </script>
-</body>
-</html>
+{% endblock %}
