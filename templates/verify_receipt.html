@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Verification ({{ receipt_id }}) — Clearyx</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between p-6 font-sans">
+    <nav class="max-w-xl w-full mx-auto py-4 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
+            <span class="font-extrabold text-white text-base">Clearyx Verification</span>
+        </a>
+        <a href="/" class="text-xs text-slate-400 hover:text-white font-mono">Home</a>
+    </nav>
+
+    <main class="max-w-xl w-full mx-auto my-auto py-8">
+        {% if clearance_mode is defined and clearance_mode %}
+            {% if membership and member and org %}
+            <div class="bg-slate-900 border {{ 'border-emerald-500/40' if is_cleared else 'border-amber-500/40' }} rounded-3xl p-8 shadow-2xl space-y-6 relative overflow-hidden">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl {{ 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' if is_cleared else 'bg-amber-500/15 border-amber-500/40 text-amber-400' }} border flex items-center justify-center">
+                            <i data-lucide="award" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Clearyx Digital Member & Clearance Pass</span>
+                            <h1 class="text-lg font-extrabold text-white font-mono">{{ receipt_id }}</h1>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 {{ 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' if is_cleared else 'bg-amber-500/15 text-amber-300 border-amber-500/30' }} border rounded-full text-xs font-mono font-bold">
+                        {{ 'CLEARED (₦0.00 OWED)' if is_cleared else 'ACTIVE MEMBER' }}
+                    </span>
+                </div>
+                <div class="space-y-3 text-xs font-mono">
+                    <div class="flex justify-between py-2 border-b border-slate-800/70">
+                        <span class="text-slate-400">Organization</span>
+                        <span class="text-white font-bold font-sans">{{ org.org_name }} ({{ org.ref_code }})</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b border-slate-800/70">
+                        <span class="text-slate-400">Member Name</span>
+                        <span class="text-white font-bold font-sans">{{ member.full_name }} (ID #{{ member.id }})</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b border-slate-800/70">
+                        <span class="text-slate-400">Membership Tier</span>
+                        <span class="text-emerald-400 font-bold font-sans">{{ membership.member_tier or 'Full Member' }}</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b border-slate-800/70">
+                        <span class="text-slate-400">Outstanding Dues/Fines Balance</span>
+                        <span class="{{ 'text-emerald-400' if is_cleared else 'text-rose-400' }} font-bold">₦{{ "{:,.2f}".format(total_owed or 0.0) }}</span>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                    <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-4 py-2 rounded-xl border border-slate-700 transition">
+                        <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i> Print Clearance Certificate
+                    </button>
+                    <span class="text-[10px] font-mono text-slate-500">Live Clearyx Registry Verification</span>
+                </div>
+            </div>
+            {% else %}
+            <div class="bg-slate-900 border border-rose-500/40 rounded-3xl p-8 shadow-2xl text-center space-y-4">
+                <h1 class="text-xl font-bold text-white">Member Record Not Found</h1>
+                <p class="text-xs text-slate-400 font-mono">No active membership matching <strong class="text-rose-400">{{ receipt_id }}</strong> was found.</p>
+            </div>
+            {% endif %}
+        {% elif payment %}
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-3xl p-8 shadow-2xl space-y-6 relative overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Authentic Clearyx Receipt</span>
+                        <h1 class="text-lg font-extrabold text-white font-mono">{{ payment.receipt_id }}</h1>
+                    </div>
+                </div>
+                <span class="px-3 py-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-xs font-mono font-bold">VERIFIED</span>
+            </div>
+
+            <div class="space-y-3 text-xs font-mono">
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Organization</span>
+                    <span class="text-white font-bold font-sans">{{ org.org_name if org else payment.ref_code }} ({{ payment.ref_code }})</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Member Name</span>
+                    <span class="text-white font-bold font-sans">{{ payment.member.full_name if payment.member else 'Verified Member' }}</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Item Paid</span>
+                    <span class="text-emerald-400 font-bold font-sans">{{ item_title }}</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Organization Amount</span>
+                    <span class="text-white font-bold">₦{{ "{:,.2f}".format(payment.amount_paid) }}</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Total Settled (incl. fee)</span>
+                    <span class="text-slate-300">₦{{ "{:,.2f}".format(payment.total_amount) }}</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/70">
+                    <span class="text-slate-400">Timestamp (UTC)</span>
+                    <span class="text-slate-300">{{ payment.paid_at.strftime('%d %b %Y, %H:%M:%S') if payment.paid_at else '' }}</span>
+                </div>
+                <div class="flex justify-between py-2">
+                    <span class="text-slate-400">Paystack Reference</span>
+                    <span class="text-slate-500">{{ payment.paystack_ref }}</span>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-4 py-2 rounded-xl border border-slate-700 transition">
+                    <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i> Print Certificate
+                </button>
+                <span class="text-[10px] font-mono text-slate-500">Tamper-evident audit record</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-slate-900 border border-rose-500/40 rounded-3xl p-8 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-xl font-bold text-white">Unverified Receipt ID</h1>
+            <p class="text-xs text-slate-400 font-mono">No verified transaction matching <strong class="text-rose-400">{{ receipt_id }}</strong> was found on Clearyx.</p>
+            <div class="pt-2">
+                <a href="/" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl">Return to Clearyx</a>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <footer class="text-center text-[11px] text-slate-600 font-mono py-4">
+        © 2026 Clearyx Financial Verification Authority
+    </footer>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

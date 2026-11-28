@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Environment variables
+.env
+
+# Instance / Local SQLite Databases
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+instance/private_uploads/
+
+# User Uploads
+static/uploads/*
+!static/uploads/.gitkeep
+
+# macOS
+.DS_Store

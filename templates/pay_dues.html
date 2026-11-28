@@ -1,37 +1,46 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pay Dues — {{ org.org_name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="/static/clearyx.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
-        
-        <!-- Header -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <a href="/members/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition" title="Back to Dashboard">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </a>
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">{{ org.org_name }}</h1>
-                <p class="text-slate-500">Pay Dues & Outstanding Fines</p>
+                <span class="font-extrabold text-white text-lg tracking-tight">{{ org.org_name }}</span>
+                <span class="ml-2 text-[10px] bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full font-mono border border-slate-700">{{ org.ref_code }}</span>
             </div>
-            <a href="/members/dashboard" class="px-4 py-2 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200">Back to Dashboard</a>
         </div>
+        <div class="flex items-center gap-3">
+            <a href="/members/contact-admin?ref_code={{ org.ref_code }}" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                <i data-lucide="message-square" class="w-3.5 h-3.5 text-amber-400"></i> Contact Admins
+            </a>
+            <a href="/members/dashboard" class="text-xs text-slate-400 hover:text-white font-mono">Dashboard</a>
+        </div>
+    </nav>
 
+    <main class="max-w-4xl mx-auto px-6 py-10 space-y-8">
         <!-- Having Issues / Contact Admins Support Banner -->
-        <div class="bg-amber-500 text-white p-5 rounded-xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="bg-amber-500/10 border border-amber-500/30 p-5 rounded-2xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-amber-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <h2 class="font-bold text-lg">Having any issues or payment discrepancies?</h2>
+                <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    <h2>Having any issues or payment discrepancies?</h2>
                 </div>
-                <p class="text-amber-100 text-xs sm:text-sm">Reach out to your organization administrators directly for assistance with payment verification or account updates.</p>
+                <p class="text-slate-300 text-xs">Reach out to your organization administrators directly for assistance with payment verification or account updates.</p>
             </div>
-            <a href="/members/contact-admin" class="px-5 py-2.5 bg-white text-amber-900 font-bold rounded-lg shadow hover:bg-amber-50 transition whitespace-nowrap text-sm">
-                💬 Contact Admins
+            <a href="/members/contact-admin?ref_code={{ org.ref_code }}" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow transition whitespace-nowrap text-xs">
+                Contact Admins
             </a>
         </div>
 
@@ -64,114 +73,355 @@
 
         <!-- Metric Summaries: Total Paid vs Total Owed -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Total Paid Stat Card -->
-            <div class="bg-emerald-50 border border-emerald-200 p-5 rounded-xl shadow-sm flex items-center justify-between">
+            <div class="bg-slate-900 border border-emerald-500/30 p-5 rounded-2xl shadow-lg flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Total Amount Paid</p>
-                    <p class="text-2xl font-extrabold text-emerald-900 mt-1">₦{{ "{:,.2f}".format(display_total_paid) }}</p>
-                    <p class="text-xs text-emerald-600 mt-0.5">Successful transactions</p>
+                    <p class="text-[11px] font-bold uppercase font-mono tracking-wider text-emerald-400">Total Amount Paid</p>
+                    <p class="text-2xl font-extrabold font-mono text-white mt-1">₦{{ "{:,.2f}".format(display_total_paid) }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Verified dues, fines & donations</p>
                 </div>
-                <div class="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold text-xl">
-                    ✓
+                <div class="h-11 w-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
                 </div>
             </div>
 
-            <!-- Total Owed Stat Card -->
-            <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl shadow-sm flex items-center justify-between">
+            <div class="bg-slate-900 border border-amber-500/30 p-5 rounded-2xl shadow-lg flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Total Amount Owed</p>
-                    <p class="text-2xl font-extrabold text-amber-900 mt-1">₦{{ "{:,.2f}".format(display_total_owed) }}</p>
-                    <p class="text-xs text-amber-600 mt-0.5">Pending dues & outstanding fines</p>
+                    <p class="text-[11px] font-bold uppercase font-mono tracking-wider text-amber-400">Total Amount Owed</p>
+                    <p class="text-2xl font-extrabold font-mono text-white mt-1">₦{{ "{:,.2f}".format(display_total_owed) }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Pending dues & outstanding fines</p>
                 </div>
-                <div class="h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 font-bold text-xl">
-                    ⌛
+                <div class="h-11 w-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
                 </div>
             </div>
         </div>
 
+        {% if display_total_owed <= 0.01 %}
+        <div class="bg-emerald-500/10 border border-emerald-500/30 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i data-lucide="award" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-white">100% Financially Cleared Member</p>
+                    <p class="text-xs text-slate-300">You have ₦0.00 in outstanding levies or fines for {{ org.org_name }}.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/verify/clearance/{{ org.ref_code }}/{{ member.id }}?sig={{ clearance_signature(org.ref_code, member.id) }}" target="_blank" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition shadow-lg whitespace-nowrap">
+                    🏆 View / Print Clearance Certificate →
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if org_financial_summary is defined and org_financial_summary %}
+        <div class="bg-slate-900 border border-emerald-500/30 p-6 rounded-2xl shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider flex items-center gap-2">
+                        <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i> {{ org.org_name }} — Member Treasury Transparency Report
+                    </h2>
+                    <p class="text-[11px] text-slate-400 font-mono">Read-only live executive summary shared with active members</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+                <div class="p-3.5 bg-slate-950 border border-slate-800 rounded-xl">
+                    <p class="text-slate-400 text-[10px] uppercase">Total Org Inflow</p>
+                    <p class="text-lg font-bold text-emerald-400 mt-1">₦{{ "{:,.2f}".format(org_financial_summary.total_collected) }}</p>
+                </div>
+                <div class="p-3.5 bg-slate-950 border border-slate-800 rounded-xl">
+                    <p class="text-slate-400 text-[10px] uppercase">Total Logged Outflows</p>
+                    <p class="text-lg font-bold text-rose-400 mt-1">₦{{ "{:,.2f}".format(org_financial_summary.total_expenses) }}</p>
+                </div>
+                <div class="p-3.5 bg-slate-950 border border-slate-800 rounded-xl">
+                    <p class="text-slate-400 text-[10px] uppercase">Net Treasury Balance</p>
+                    <p class="text-lg font-bold text-indigo-400 mt-1">₦{{ "{:,.2f}".format(org_financial_summary.net_balance) }}</p>
+                </div>
+            </div>
+            {% if org_financial_summary.recent_expenses %}
+            <div class="text-xs font-mono space-y-1.5 pt-1">
+                <p class="text-[10px] uppercase text-slate-500 font-bold">Recent Verified Expenditures</p>
+                {% for exp in org_financial_summary.recent_expenses %}
+                <div class="flex justify-between py-1.5 border-b border-slate-800/60">
+                    <span class="text-slate-300 font-sans">{{ exp.title }} <span class="text-slate-500 font-mono text-[10px]">({{ exp.category }})</span></span>
+                    <span class="text-rose-400 font-bold">-₦{{ "{:,.2f}".format(exp.amount) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
         <!-- Unpaid Fines Alert Section -->
         {% if fines %}
-        <div class="bg-rose-50 border border-rose-200 p-6 rounded-xl space-y-4">
-            <h2 class="text-lg font-bold text-rose-900">⚠️ Outstanding Fines Issued to You</h2>
+        <div class="bg-rose-500/10 border border-rose-500/30 p-6 rounded-2xl space-y-4">
+            <h2 class="text-sm font-bold text-rose-400 uppercase font-mono flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i> Outstanding Fines Issued to You
+            </h2>
             {% for fine in fines %}
-            <div class="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm border border-rose-100">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 p-4 rounded-xl border border-rose-500/20">
                 <div>
-                    <h3 class="font-bold text-slate-900">{{ fine.title }}</h3>
-                    <p class="text-slate-600 text-sm">{{ fine.reason }}</p>
-                    <p class="font-bold text-rose-600 mt-1">₦{{ "{:,.2f}".format(fine.amount) }} + ₦300 Service Fee</p>
+                    <h3 class="font-bold text-white text-sm">{{ fine.title }}</h3>
+                    <p class="text-slate-400 text-xs mt-0.5">{{ fine.reason }}</p>
+                    <p class="font-bold font-mono text-rose-400 text-xs mt-1">₦{{ "{:,.2f}".format(fine.amount | float) }} <span class="text-slate-500 font-normal">+ ₦{{ '{:,.0f}'.format(service_fee) }} Service Fee</span></p>
                 </div>
-                <button onclick="payWithPaystack('fine', {{ fine.id }}, {{ fine.amount }})" class="px-4 py-2 bg-rose-600 text-white font-semibold rounded-lg hover:bg-rose-700">Pay Fine</button>
+                <button onclick="payWithPaystack('fine', {{ fine.id }}, {{ fine.amount | float }})" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition shadow-lg">Pay Fine</button>
             </div>
             {% endfor %}
         </div>
         {% endif %}
 
         <!-- Organization Dues -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
-            <h2 class="text-xl font-bold text-slate-900">Organization Dues & Levies</h2>
-            <div class="space-y-4">
+        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i> Organization Dues & Levies
+            </h2>
+            <div class="space-y-3">
                 {% for due in dues %}
-                <div class="p-4 border rounded-xl flex justify-between items-start">
-                    <div class="space-y-1">
-                        <h3 class="font-bold text-lg text-slate-900">{{ due.title }}</h3>
-                        <p class="text-slate-600 text-sm">{{ due.description }}</p>
+                {% set paid_so_far = (due_paid_map.get(due.id, 0.0) if due_paid_map is defined else ((due.amount | float) if due.id in paid_due_ids else 0.0)) %}
+                {% set rem_balance = ((due.amount | float) - paid_so_far) %}
+                <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="space-y-1 flex-1">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 class="font-bold text-sm text-white">{{ due.title }}</h3>
+                            {% if due.due_date %}
+                            <span class="text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800 px-2 py-0.5 rounded-full">Due: {{ due.due_date }}</span>
+                            {% endif %}
+                            {% if due.allow_installments %}
+                            <span class="text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-full">Installments Allowed (Min {{ due.min_installment_pct or 50 }}%)</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-slate-400 text-xs">{{ due.description }}</p>
                         {% if due.message %}
-                            <p class="text-amber-800 bg-amber-50 p-2 rounded text-xs">📢 {{ due.message }}</p>
+                            <p class="text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg text-xs inline-block">📢 {{ due.message }}</p>
                         {% endif %}
-                        <p class="text-emerald-600 font-bold">₦{{ "{:,.2f}".format(due.amount) }} <span class="text-slate-400 text-xs font-normal">(+ ₦300 platform fee)</span></p>
+                        <p class="text-emerald-400 font-bold font-mono text-sm pt-1">
+                            {% if paid_so_far > 0 and rem_balance > 0.01 %}
+                                Remaining: ₦{{ "{:,.2f}".format(rem_balance) }} <span class="text-slate-400 text-xs font-normal">(Paid ₦{{ "{:,.2f}".format(paid_so_far) }} of ₦{{ "{:,.2f}".format(due.amount | float) }})</span>
+                            {% else %}
+                                ₦{{ "{:,.2f}".format(due.amount | float) }}
+                            {% endif %}
+                            <span class="text-slate-500 text-xs font-normal">(+ ₦{{ '{:,.0f}'.format(service_fee) }} platform fee)</span>
+                        </p>
                     </div>
 
-                    {% if due.id in paid_due_ids %}
-                        <span class="px-3 py-1 bg-emerald-100 text-emerald-800 text-sm font-semibold rounded-full">Paid</span>
+                    {% if due.id in paid_due_ids or rem_balance <= 0.01 %}
+                        <span class="px-3 py-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-mono font-semibold rounded-full">✓ PAID</span>
+                    {% elif due.allow_installments %}
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="number" id="inst_amt_{{ due.id }}" step="100"
+                                   min="{{ ((due.amount | float) * ((due.min_installment_pct or 50) / 100.0)) if rem_balance >= ((due.amount | float) * ((due.min_installment_pct or 50) / 100.0)) else rem_balance }}"
+                                   max="{{ rem_balance }}"
+                                   value="{{ rem_balance }}"
+                                   class="w-32 px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-white">
+                            <button onclick="payInstallmentDue({{ due.id }}, {{ rem_balance }})" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition shadow-lg whitespace-nowrap">Pay Installment / Balance</button>
+                        </div>
                     {% else %}
-                        <button onclick="payWithPaystack('due', {{ due.id }}, {{ due.amount }})" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700">Pay Now</button>
+                        <button onclick="payWithPaystack('due', {{ due.id }}, {{ rem_balance }})" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition shadow-lg">Pay Now</button>
                     {% endif %}
                 </div>
                 {% else %}
-                <p class="text-slate-400">No active dues listed for this organization.</p>
+                <p class="text-slate-500 text-xs font-mono">No active dues listed for this organization.</p>
                 {% endfor %}
             </div>
         </div>
 
         <!-- Freewill Donation Section -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-indigo-100 space-y-4">
+        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-indigo-500/30 space-y-4">
             <div class="flex items-center gap-3">
-                <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                <div class="p-2.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 rounded-xl">
+                    <i data-lucide="gift" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h2 class="text-xl font-bold text-slate-900">Make a Freewill Donation</h2>
-                    <p class="text-slate-500 text-sm">Support {{ org.org_name }} with any custom contribution amount.</p>
+                    <h2 class="text-base font-bold text-white">Make a Freewill Donation</h2>
+                    <p class="text-slate-400 text-xs">Support {{ org.org_name }} with any custom contribution amount.</p>
                 </div>
             </div>
 
-            <form onsubmit="handleDonationSubmit(event)" class="space-y-4 pt-2">
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Donation Amount (₦)</label>
-                    <div class="relative rounded-lg shadow-sm">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 font-bold">₦</div>
+            <form onsubmit="handleDonationSubmit(event)" class="space-y-4 pt-1 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Donation Amount (₦)</label>
                         <input type="number" id="donationAmount" min="100" step="100" placeholder="e.g. 5000" required 
-                            class="w-full pl-8 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Optional Note / Purpose</label>
+                        <input type="text" id="donationNote" placeholder="e.g. Building fund or event support" 
+                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Optional Note / Purpose</label>
-                    <input type="text" id="donationNote" placeholder="e.g. Contribution towards building fund or event support" 
-                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
-                </div>
-
-                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-sm transition">
+                <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition">
                     Donate Now
                 </button>
             </form>
         </div>
 
+        <!-- Verified Payment History & Downloadable PDF Receipts -->
+        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400"></i> Your Verified Receipts & Payment History
+                    </h2>
+                    <p class="text-slate-400 text-xs mt-0.5">Download official PDF clearance receipts with scannable QR verification codes.</p>
+                </div>
+            </div>
+
+            {% if payment_history is defined and payment_history %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead>
+                        <tr class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <th class="p-3">Receipt ID</th>
+                            <th class="p-3">Item Paid</th>
+                            <th class="p-3">Date</th>
+                            <th class="p-3 text-right">Amount (₦)</th>
+                            <th class="p-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for rec in payment_history %}
+                        <tr class="hover:bg-slate-800/30">
+                            <td class="p-3 text-emerald-400 font-bold">{{ rec.receipt_id }}</td>
+                            <td class="p-3 text-white font-sans">{{ rec.item_title }}</td>
+                            <td class="p-3 text-slate-400">{{ rec.paid_at }}</td>
+                            <td class="p-3 text-right font-bold text-white">₦{{ "{:,.2f}".format(rec.amount_paid) }}</td>
+                            <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
+                                <button onclick='downloadMemberReceiptPDF({{ rec|tojson }})' class="px-2.5 py-1 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 rounded-lg text-[11px] font-semibold">
+                                    ⬇ PDF Receipt
+                                </button>
+                                <a href="/verify/{{ rec.receipt_id }}" target="_blank" class="px-2.5 py-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 rounded-lg text-[11px]">
+                                    Verify
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-500 font-mono py-3">You have not completed any payments for {{ org.org_name }} yet.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Hidden Printable PDF Receipt Template -->
+    <div id="receipt-pdf-template" class="hidden bg-white text-slate-900 p-8 font-sans max-w-xl mx-auto space-y-6 border border-slate-200">
+        <div class="flex justify-between items-start border-b border-slate-200 pb-4">
+            <div>
+                <p class="text-[10px] font-mono uppercase tracking-widest text-emerald-600 font-bold">Official Clearyx Payment Receipt</p>
+                <h1 class="text-xl font-extrabold text-slate-900 mt-1">{{ org.org_name }}</h1>
+                <p class="text-xs text-slate-500 font-mono">{{ org.org_type }} · Ref: {{ org.ref_code }}</p>
+            </div>
+            <div class="text-right">
+                <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 font-mono font-bold text-xs rounded-full">VERIFIED & SETTLED</span>
+                <p id="pdf-rec-id" class="text-sm font-mono font-bold text-slate-900 mt-2"></p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 text-xs">
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+                <p class="text-slate-400 uppercase font-mono text-[10px]">Payer Details</p>
+                <p class="font-bold text-slate-900">{{ member.full_name }}</p>
+                <p class="text-slate-600 font-mono">{{ member.email }}</p>
+                <p class="text-slate-600 font-mono">{{ member.phone_number }}</p>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+                <p class="text-slate-400 uppercase font-mono text-[10px]">Settlement Destination</p>
+                <p class="font-bold text-slate-900">{{ org.bank_name }}</p>
+                <p class="text-slate-600 font-mono">{{ org.account_number }}</p>
+                <p class="text-slate-600 font-mono">{{ org.account_name }}</p>
+            </div>
+        </div>
+
+        <table class="w-full text-xs border-collapse font-mono">
+            <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="p-2.5 text-left border">Description</th>
+                    <th class="p-2.5 text-right border">Amount (₦)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td id="pdf-rec-item" class="p-2.5 border font-sans font-semibold text-slate-900"></td>
+                    <td id="pdf-rec-amount" class="p-2.5 border text-right font-bold text-emerald-700"></td>
+                </tr>
+                <tr>
+                    <td class="p-2.5 border text-slate-500 font-sans">Clearyx Platform Processing Fee</td>
+                    <td id="pdf-rec-fee" class="p-2.5 border text-right text-slate-600"></td>
+                </tr>
+                <tr class="bg-slate-50 font-bold text-slate-900">
+                    <td class="p-2.5 border">Total Settled</td>
+                    <td id="pdf-rec-total" class="p-2.5 border text-right"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="flex items-center justify-between pt-4 border-t border-slate-200 text-xs">
+            <div class="space-y-1 font-mono text-[11px] text-slate-500">
+                <p><strong>Date Paid:</strong> <span id="pdf-rec-date"></span></p>
+                <p><strong>Paystack Reference:</strong> <span id="pdf-rec-psref"></span></p>
+                <p><strong>Verify Authenticity:</strong> <span id="pdf-rec-url" class="text-emerald-700"></span></p>
+            </div>
+            <img id="pdf-rec-qr" src="" alt="QR Code" class="w-20 h-20 border border-slate-200 rounded p-1">
+        </div>
     </div>
 
     <script>
+        lucide.createIcons();
+
+        function downloadMemberReceiptPDF(rec) {
+            const tpl = document.getElementById('receipt-pdf-template');
+            const verifyUrl = window.location.origin + '/verify/' + rec.receipt_id;
+            document.getElementById('pdf-rec-id').innerText = rec.receipt_id;
+            document.getElementById('pdf-rec-item').innerText = rec.item_title;
+            document.getElementById('pdf-rec-amount').innerText = '₦' + rec.amount_paid.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('pdf-rec-fee').innerText = '₦' + rec.service_fee.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('pdf-rec-total').innerText = '₦' + rec.total_amount.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('pdf-rec-date').innerText = rec.paid_at;
+            document.getElementById('pdf-rec-psref').innerText = rec.paystack_ref;
+            document.getElementById('pdf-rec-url').innerText = verifyUrl;
+            const qrImg = document.getElementById('pdf-rec-qr');
+
+            const generatePdf = () => {
+                tpl.classList.remove('hidden');
+                html2pdf().set({
+                    margin: 0.5,
+                    filename: `${rec.receipt_id}_Clearyx_Receipt.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+                }).from(tpl).save().then(() => tpl.classList.add('hidden'));
+            };
+
+            let done = false;
+            const runOnce = () => {
+                if (done) return;
+                done = true;
+                generatePdf();
+            };
+
+            qrImg.onload = runOnce;
+            qrImg.onerror = runOnce;
+            qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(verifyUrl);
+            setTimeout(runOnce, 1200);
+        }
+
+        function notify(message, type) {
+            if (window.showToast) showToast(message, type || 'info', 6000); else alert(message);
+        }
+
+        function newPaymentRef() {
+            const bytes = new Uint8Array(8);
+            (window.crypto || window.msCrypto).getRandomValues(bytes);
+            return 'CLX_' + Date.now().toString(36) + '_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        let paymentInFlight = false;
+
         function handleDonationSubmit(e) {
             e.preventDefault();
             const amountInput = document.getElementById('donationAmount');
@@ -179,72 +429,113 @@
             const amount = parseFloat(amountInput.value);
 
             if (!amount || amount < 100) {
-                alert("Please enter a valid donation amount (minimum ₦100).");
+                notify("Please enter a valid donation amount (minimum ₦100).", 'warning');
                 return;
             }
 
             payWithPaystack('donation', null, amount, noteInput.value.trim());
         }
 
-        function payWithPaystack(type, itemId, baseAmount, customNote = '') {
-            const email = '{{ member.email if member else "" }}';
-            const paystackKey = '{{ config.PAYSTACK_PUBLIC_KEY }}';
+        function payInstallmentDue(dueId, maxRem) {
+            const inp = document.getElementById('inst_amt_' + dueId);
+            const chosen = parseFloat(inp ? inp.value : maxRem);
+            if (!chosen || chosen <= 0 || chosen - 0.01 > maxRem) {
+                notify('Enter a valid installment amount up to ₦' + maxRem.toLocaleString(), 'warning');
+                return;
+            }
+            payWithPaystack('due', dueId, chosen, '', chosen);
+        }
+
+        function payWithPaystack(type, itemId, baseAmount, customNote = '', installmentAmount = null) {
+            const email = {{ (member.email if member else "")|tojson }};
+            const memberId = {{ (member.id if member else 0)|tojson }};
+            const paystackKey = {{ (config.PAYSTACK_PUBLIC_KEY or "")|tojson }};
+            const orgRefCode = {{ org.ref_code|tojson }};
+            const subaccountCode = {{ (org.subaccount_code or "")|tojson }};
+
+            if (paymentInFlight) return;
 
             if (!email) {
-                alert("Member email missing. Please log in again.");
+                notify("Member email missing. Please log in again.", 'error');
                 return;
             }
 
             if (!paystackKey || paystackKey === "" || paystackKey === "None") {
-                alert("Paystack Public Key is missing or invalid. Please configure PAYSTACK_PUBLIC_KEY in app settings.");
+                notify("Online payments are not configured yet. Please contact your organization administrators.", 'error');
                 return;
             }
 
-            const totalAmountNaira = parseFloat(baseAmount) + 300; // N300 platform fee
+            if (typeof PaystackPop === 'undefined') {
+                notify("The payment window could not load. Check your connection and refresh the page.", 'error');
+                return;
+            }
+
+            const serviceFee = {{ service_fee|tojson }};
+            const totalAmountNaira = parseFloat(baseAmount) + serviceFee;
 
             try {
-                const handler = PaystackPop.setup({
+                const setupConfig = {
                     key: paystackKey,
                     email: email,
                     amount: Math.round(totalAmountNaira * 100), // Convert to Kobo
                     currency: 'NGN',
-                    ref: 'CLX_' + Math.floor((Math.random() * 1000000000) + 1),
+                    ref: newPaymentRef(),
+                    metadata: {
+                        member_id: memberId,
+                        ref_code: orgRefCode,
+                        type: type,
+                        due_id: type === 'due' ? itemId : null,
+                        fine_id: type === 'fine' ? itemId : null,
+                        donation_amount: type === 'donation' ? baseAmount : null,
+                        installment_amount: installmentAmount,
+                        note: type === 'donation' ? customNote : null
+                    },
                     callback: function(response) {
+                        paymentInFlight = true;
+                        notify('Payment received — verifying with Paystack…', 'info');
                         fetch('/api/payments/verify', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 reference: response.reference,
                                 type: type,
+                                ref_code: orgRefCode,
                                 due_id: type === 'due' ? itemId : null,
                                 fine_id: type === 'fine' ? itemId : null,
                                 donation_amount: type === 'donation' ? baseAmount : null,
+                                installment_amount: installmentAmount,
                                 note: type === 'donation' ? customNote : null
                             })
                         })
                         .then(res => res.json())
                         .then(data => {
                             if (data.receipt_id) {
-                                alert(`Payment Successful!\nUnique Receipt ID: ${data.receipt_id}\nA receipt has been sent to your email.`);
-                                location.reload();
+                                const msg = `Payment successful! Receipt ID: ${data.receipt_id}. Your PDF receipt is available below.`;
+                                if (window.toastAndReload) toastAndReload(msg, 'success'); else { alert(msg); location.reload(); }
                             } else {
-                                alert('Payment completed, but verification failed: ' + (data.message || 'Unknown error'));
+                                paymentInFlight = false;
+                                notify('Payment completed, but verification failed: ' + (data.error || data.message || 'Unknown error') + ` (Ref: ${response.reference}). Contact your admins with this reference.`, 'error');
                             }
                         })
                         .catch(err => {
-                            console.error('Verification error:', err);
-                            alert('An error occurred while verifying the payment.');
+                            paymentInFlight = false;
+                            notify(`We could not confirm your payment yet (Ref: ${response.reference}). It will be reconciled automatically; refresh in a minute.`, 'warning');
                         });
                     },
-                    onClose: function() {
-                        alert('Payment window closed.');
-                    }
-                });
+                    onClose: function() {}
+                };
 
+                // Automatic Paystack Subaccount Split Settlement when org subaccount is active
+                if (subaccountCode) {
+                    setupConfig.subaccount = subaccountCode;
+                    setupConfig.transaction_charge = Math.round(serviceFee * 100); // platform fee in kobo goes to Clearyx
+                    setupConfig.bearer = 'subaccount';
+                }
+
+                const handler = PaystackPop.setup(setupConfig);
                 handler.openIframe();
             } catch (err) {
-                console.error('Paystack initialization error:', err);
-                alert('Could not initialize payment window. Please try again.');
+                notify('Could not initialize payment window. Please try again.', 'error');
             }
         }
     </script>

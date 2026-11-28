@@ -6,6 +6,8 @@
     <title>Member Dashboard — Clearyx</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="/static/clearyx.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
     <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
@@ -25,9 +27,32 @@
     </nav>
 
     <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
-        <div class="border-b border-slate-800/80 pb-6">
-            <h1 class="text-2xl font-bold text-white tracking-tight">Welcome, {{ member.full_name }}</h1>
-            <p class="text-xs text-slate-400 font-mono mt-1">{{ member.email }} · {{ member.phone_number }} · {{ member.local_government }}, {{ member.state_of_origin }}</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+            <div class="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-3 rounded-xl font-mono">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="border-b border-slate-800/80 pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Welcome, {{ member.full_name }}</h1>
+                <p class="text-xs text-slate-400 font-mono mt-1">{{ member.email }} · {{ member.phone_number }} · {{ member.local_government }}, {{ member.state_of_origin }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" onclick="openMemberIdCardModal()" class="inline-flex items-center gap-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-bold text-xs px-3.5 py-2 rounded-xl transition">
+                    <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i> Digital ID Card
+                </button>
+                <button type="button" onclick="openMemberProfileModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                    <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i> Profile & Security
+                </button>
+                {% if memberships %}
+                <a href="/members/contact-admin" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
+                    <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i> Contact Admins
+                </a>
+                {% endif %}
+            </div>
         </div>
 
         <section class="space-y-3">
@@ -37,14 +62,36 @@
                 {% for m in memberships %}
                 <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 flex flex-col justify-between gap-3">
                     <div>
-                        <p class="text-sm font-bold text-white">{{ m.org_name }}</p>
-                        <p class="text-[11px] text-slate-400 font-mono mt-0.5">{{ m.org_type }} · Ref: {{ m.ref_code }}</p>
-                        <p class="text-[10px] text-emerald-400 font-mono mt-2">Joined {{ m.joined_at.strftime('%d %b %Y') if m.joined_at else '' }} · {{ m.status }}</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-bold text-white">{{ m.org_name }}</p>
+                            <span class="text-[10px] font-mono bg-slate-900 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">{{ m.member_tier or 'Full Member' }}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 font-mono mt-0.5">{{ m.org_type }} · Ref: {{ m.ref_code }}{% if m.org_role_title %} · {{ m.org_role_title }}{% endif %}</p>
+                        <div class="flex items-center justify-between mt-2 text-[10px] font-mono">
+                            <span class="{{ 'text-amber-400' if m.status == 'PENDING' else 'text-emerald-400' }}">Joined {{ m.joined_at.strftime('%d %b %Y') if m.joined_at else '' }} · {{ m.status }}</span>
+                            {% if m.status == 'ACTIVE' %}
+                                {% if m.owed is defined and m.owed > 0.01 %}
+                                <span class="text-rose-400 font-bold">Owes ₦{{ "{:,.2f}".format(m.owed) }}</span>
+                                {% else %}
+                                <span class="text-emerald-400 font-bold">✓ Financially Cleared</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
                     </div>
-                    <div class="pt-2 border-t border-emerald-500/10 flex justify-end">
-                        <a href="/members/pay-dues?org_id={{ m.org_id or m.id }}" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-lg">
-                            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
-                        </a>
+                    <div class="pt-2 border-t border-emerald-500/10 flex justify-between items-center gap-2 flex-wrap">
+                        <a href="/members/contact-admin?ref_code={{ m.ref_code }}" class="text-[11px] text-slate-400 hover:text-white font-mono">Support</a>
+                        {% if m.status == 'ACTIVE' %}
+                        <div class="flex items-center gap-2">
+                            <a href="/members/elections/{{ m.ref_code }}" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 font-bold text-xs px-3 py-2 rounded-xl transition">
+                                <i data-lucide="vote" class="w-3.5 h-3.5"></i> Elections
+                            </a>
+                            <a href="/members/pay-dues/{{ m.ref_code }}" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-lg">
+                                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
+                            </a>
+                        </div>
+                        {% else %}
+                        <span class="text-[11px] font-mono text-amber-300">Awaiting Admin Approval</span>
+                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}
@@ -82,11 +129,20 @@
                     </div>
                     <div>
                         {% if org.joined %}
-                        <a href="/members/pay-dues?org_id={{ org.id or org.org_id }}" class="inline-flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-300 hover:text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
-                            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
-                        </a>
+                        <div class="flex items-center gap-2">
+                            <a href="/members/elections/{{ org.ref_code }}" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 font-bold text-xs px-3.5 py-2.5 rounded-xl transition">
+                                <i data-lucide="vote" class="w-3.5 h-3.5"></i> Ballot
+                            </a>
+                            <a href="/members/pay-dues/{{ org.ref_code }}" class="inline-flex items-center gap-2 bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-300 hover:text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Dues
+                            </a>
+                        </div>
+                        {% elif org.pending %}
+                        <span class="inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs px-4 py-2 rounded-xl">
+                            Approval Pending
+                        </span>
                         {% else %}
-                        <button type="button" onclick="openJoinModal('{{ org.ref_code }}', '{{ org.org_name }}')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg">
+                        <button type="button" onclick='openJoinModal({{ org.org_name|tojson }})' class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg">
                             <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Join
                         </button>
                         {% endif %}
@@ -107,12 +163,11 @@
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
             <h3 class="text-base font-bold text-white mb-1">Join Organization</h3>
-            <p class="text-xs text-slate-400 mb-4">Enter the reference code for <span id="join-org-name" class="text-emerald-400 font-mono"></span> to confirm membership.</p>
+            <p class="text-xs text-slate-400 mb-4">Enter the official Reference Code provided by <span id="join-org-name" class="text-emerald-400 font-mono"></span> executives to confirm membership.</p>
             <form onsubmit="submitJoin(event)" class="space-y-3">
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Organization Reference Code</label>
                     <input type="text" id="join_ref_code" required placeholder="e.g. CLX-ABC123" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono uppercase">
-                    <p class="text-[10px] text-slate-500 mt-1 font-mono">Expected: <span id="join-expected-ref" class="text-slate-400"></span></p>
                 </div>
                 <div id="join-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
                 <button type="submit" id="join-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
@@ -122,13 +177,111 @@
         </div>
     </div>
 
-    <script>
-        let expectedRef = '';
+    <!-- Digital Member ID Card Modal -->
+    <div id="member-id-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-5">
+            <button type="button" onclick="closeMemberIdCardModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="member-id-card-printable" class="bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/40 border border-emerald-500/40 rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xs">C</div>
+                        <div>
+                            <p class="text-xs font-extrabold text-white tracking-tight">CLEARYX DIGITAL MEMBER ID</p>
+                            <p class="text-[9px] font-mono text-emerald-400 uppercase">Verified Identity Pass</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">ID #{{ member.id }}</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <img src="/static/uploads/{{ member.picture_filename }}" alt="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500/40">
+                    <div class="space-y-0.5 text-xs">
+                        <p class="text-base font-extrabold text-white">{{ member.full_name }}</p>
+                        <p class="text-slate-400 font-mono text-[11px]">{{ member.email }}</p>
+                        <p class="text-slate-400 font-mono text-[11px]">{{ member.phone_number }}</p>
+                        <p class="text-emerald-400 font-mono text-[10px]">{{ member.local_government }}, {{ member.state_of_origin }}</p>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                    <div class="text-[10px] font-mono text-slate-400 space-y-1">
+                        <p class="text-slate-500 uppercase">Active Memberships ({{ memberships|length }})</p>
+                        {% for m in memberships if m.status == 'ACTIVE' %}
+                        <p class="text-white">• {{ m.org_name }} <span class="text-emerald-400">({{ m.ref_code }})</span></p>
+                        {% else %}
+                        <p class="text-slate-500">No active orgs joined yet</p>
+                        {% endfor %}
+                    </div>
+                    {% if memberships and memberships[0].status == 'ACTIVE' %}
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ (request.host_url ~ 'verify/clearance/' ~ memberships[0].ref_code ~ '/' ~ member.id)|urlencode }}" alt="QR" class="w-16 h-16 bg-white p-1 rounded-lg shrink-0">
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="downloadMemberIdCardPDF()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download ID Card (PDF)
+                </button>
+            </div>
+        </div>
+    </div>
 
-        function openJoinModal(refCode, orgName) {
-            expectedRef = (refCode || '').toUpperCase();
+    <!-- Self-Service Profile & Security Modal -->
+    <div id="member-profile-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
+        <div class="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative space-y-5 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeMemberProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white">Profile & Account Security</h3>
+
+            <form onsubmit="submitMemberSelfProfile(event)" class="space-y-3 text-xs" enctype="multipart/form-data">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Full Name</label>
+                        <input type="text" id="mp_full_name" value="{{ member.full_name }}" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Phone Number</label>
+                        <input type="text" id="mp_phone" value="{{ member.phone_number }}" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Local Government</label>
+                        <input type="text" id="mp_lga" value="{{ member.local_government }}" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">State of Origin</label>
+                        <input type="text" id="mp_state" value="{{ member.state_of_origin }}" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Residential Address</label>
+                    <textarea id="mp_address" rows="2" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">{{ member.residential_address }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Update Profile Picture (Optional)</label>
+                    <input type="file" id="mp_picture" accept=".png,.jpg,.jpeg" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-400">
+                </div>
+                <button type="submit" id="mp_save_btn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">Save Profile Changes</button>
+            </form>
+
+            <form onsubmit="submitMemberChangePassword(event)" class="space-y-3 text-xs pt-4 border-t border-slate-800">
+                <p class="font-bold text-white font-mono uppercase text-[11px]">Change Password</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="password" id="mp_curr_pw" required placeholder="Current password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                    <input type="password" id="mp_new_pw" required minlength="8" placeholder="New password (min 8)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl transition">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let selectedOrgName = '';
+
+        function openJoinModal(orgName) {
+            selectedOrgName = orgName || '';
             document.getElementById('join-org-name').innerText = orgName;
-            document.getElementById('join-expected-ref').innerText = expectedRef;
             document.getElementById('join_ref_code').value = '';
             document.getElementById('join-error').classList.add('hidden');
             document.getElementById('join-modal').classList.remove('hidden');
@@ -173,11 +326,6 @@
                 errEl.classList.remove('hidden');
                 return;
             }
-            if (expectedRef && code !== expectedRef) {
-                errEl.innerText = 'Reference code does not match this organization. Check and try again.';
-                errEl.classList.remove('hidden');
-                return;
-            }
             const btn = document.getElementById('join-submit-btn');
             btn.innerText = 'Joining...';
             btn.disabled = true;
@@ -185,7 +333,7 @@
                 const res = await fetch('/api/members/join-org', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ref_code: code })
+                    body: JSON.stringify({ ref_code: code, org_name: selectedOrgName })
                 });
                 const data = await res.json();
                 if (res.ok) {
@@ -205,6 +353,84 @@
         }
 
         lucide.createIcons();
+
+        function openMemberIdCardModal() {
+            document.getElementById('member-id-modal').classList.remove('hidden');
+        }
+        function closeMemberIdCardModal() {
+            document.getElementById('member-id-modal').classList.add('hidden');
+        }
+        function downloadMemberIdCardPDF() {
+            const el = document.getElementById('member-id-card-printable');
+            html2pdf().set({
+                margin: 0.4,
+                filename: `Clearyx_Member_ID_{{ member.id }}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#020617' },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            }).from(el).save();
+        }
+
+        function openMemberProfileModal() {
+            document.getElementById('member-profile-modal').classList.remove('hidden');
+        }
+        function closeMemberProfileModal() {
+            document.getElementById('member-profile-modal').classList.add('hidden');
+        }
+        async function submitMemberSelfProfile(e) {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.append('full_name', document.getElementById('mp_full_name').value.trim());
+            fd.append('phone_number', document.getElementById('mp_phone').value.trim());
+            fd.append('local_government', document.getElementById('mp_lga').value.trim());
+            fd.append('state_of_origin', document.getElementById('mp_state').value.trim());
+            fd.append('residential_address', document.getElementById('mp_address').value.trim());
+            const pic = document.getElementById('mp_picture').files[0];
+            if (pic) fd.append('picture', pic);
+            try {
+                const res = await fetch('/api/members/profile', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
+                else alert(data.error || 'Failed to update profile.');
+            } catch (err) { alert('Server error.'); }
+        }
+        async function submitMemberChangePassword(e) {
+            e.preventDefault();
+            try {
+                const res = await fetch('/api/members/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        current_password: document.getElementById('mp_curr_pw').value,
+                        new_password: document.getElementById('mp_new_pw').value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('mp_curr_pw').value = '';
+                    document.getElementById('mp_new_pw').value = '';
+                    window.showToast ? showToast(data.message) : alert(data.message);
+                } else alert(data.error || 'Failed to update password.');
+            } catch (err) { alert('Server error.'); }
+        }
+
+        // Auto-open join modal if visited via direct invite link (/members/join/<ref_code>)
+        {% if prefill_join_ref is defined and prefill_join_ref %}
+        document.addEventListener('DOMContentLoaded', () => {
+            openJoinModal({{ (prefill_org_name or prefill_join_ref)|tojson }});
+            document.getElementById('join_ref_code').value = {{ prefill_join_ref|tojson }};
+        });
+        {% endif %}
     </script>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const flashes = {{ messages|tojson }};
+            flashes.forEach(([cat, msg]) => window.showToast && showToast(msg, cat === 'message' ? 'info' : cat, 6000));
+        });
+    </script>
+    {% endif %}
+    {% endwith %}
 </body>
 </html>

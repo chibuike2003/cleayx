@@ -17,7 +17,7 @@
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
             {% if error %}
-            <div class="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-xl">{{ error }}</div>
+            <div class="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-xl font-mono">{{ error }}</div>
             {% endif %}
 
             <form method="POST" class="space-y-4">
@@ -43,9 +43,9 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Setup key</label>
-                    <input type="password" name="setup_key" required placeholder="Platform setup secret"
+                    <input type="password" name="setup_key" required placeholder="Enter platform setup secret key"
                            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                    <p class="text-[10px] text-slate-500 mt-1 font-mono">Default: clearyx-owner-2026 (or SUPER_SETUP_KEY env)</p>
+                    <p class="text-[10px] text-slate-500 mt-1 font-mono">Configured via SUPER_SETUP_KEY environment variable</p>
                 </div>
                 <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">
                     Create Super Admin
