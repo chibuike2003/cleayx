@@ -18,17 +18,24 @@
         </div>
         <div class="flex items-center gap-4 text-xs">
             <a href="/super/users" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60">
-    <i data-lucide="users-cog" class="w-4 h-4 text-amber-400"></i> Manage Users
-</a>
+                <i data-lucide="users-cog" class="w-4 h-4 text-amber-400"></i> Manage Users
+            </a>
             <span class="text-slate-400 font-mono hidden sm:inline">{{ admin.email }}</span>
             <a href="/super/logout" class="text-slate-400 hover:text-rose-400 font-mono inline-flex items-center gap-1">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign out
             </a>
-
         </div>
     </nav>
 
     <main class="max-w-6xl mx-auto px-6 py-10 space-y-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-3 rounded-xl font-mono">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
         <div>
             <h1 class="text-2xl font-bold text-white tracking-tight">Welcome, {{ admin.full_name }}</h1>
             <p class="text-xs text-slate-400 font-mono mt-1">Platform-wide control · All organizations</p>

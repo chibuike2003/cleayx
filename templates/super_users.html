@@ -24,9 +24,12 @@
 
         <!-- ORG ADMINS -->
         <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Admins</h2>
-                <span class="text-[10px] text-slate-500 font-mono">{{ org_admins|length }} total</span>
+            <div class="px-6 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Admins</h2>
+                    <span class="text-[10px] text-slate-500 font-mono">({{ org_admins|length }} total)</span>
+                </div>
+                <input type="text" id="admin-filter-input" oninput="filterRows('admin-filter-input', '.super-admin-row')" placeholder="Filter admins by name, email, org or ref..." class="w-full sm:w-72 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -42,7 +45,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-800/60">
                         {% for a in org_admins %}
-                        <tr class="hover:bg-slate-800/40" id="admin-row-{{ a.id }}">
+                        <tr class="super-admin-row hover:bg-slate-800/40" id="admin-row-{{ a.id }}">
                             <td class="px-4 py-3 font-semibold text-white">{{ a.full_name }}</td>
                             <td class="px-4 py-3 font-mono text-slate-400">
                                 <div>{{ a.email }}</div>
@@ -66,13 +69,20 @@
                                 {% endif %}
                             </td>
                             <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                                <button type="button" onclick="openEditAdmin({{ a.id }}, {{ a|tojson }})"
+                                <button type="button" onclick='openEditAdmin({{ a.id }}, {{ {
+                                    "full_name": a.full_name,
+                                    "email": a.email,
+                                    "phone_number": a.phone_number,
+                                    "position_held": a.position_held,
+                                    "org_name": a.org_name,
+                                    "org_type": a.org_type
+                                }|tojson }})'
                                         class="text-[10px] text-indigo-400 border border-indigo-500/30 px-2 py-1 rounded-lg hover:bg-indigo-500/10">Edit</button>
                                 <button type="button" onclick="toggleAdmin({{ a.id }})"
                                         class="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10">
                                     {{ 'Deactivate' if a.is_active else 'Activate' }}
                                 </button>
-                                <button type="button" onclick="deleteAdmin({{ a.id }}, '{{ a.full_name|e }}')"
+                                <button type="button" onclick='deleteAdmin({{ a.id }}, {{ a.full_name|tojson }})'
                                         class="text-[10px] text-rose-400 border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10">Delete</button>
                             </td>
                         </tr>
@@ -86,9 +96,12 @@
 
         <!-- MEMBERS -->
         <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Members</h2>
-                <span class="text-[10px] text-slate-500 font-mono">{{ members|length }} total</span>
+            <div class="px-6 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Members</h2>
+                    <span class="text-[10px] text-slate-500 font-mono">({{ members|length }} total)</span>
+                </div>
+                <input type="text" id="member-filter-input" oninput="filterRows('member-filter-input', '.super-member-row')" placeholder="Filter members by name, email, phone or state..." class="w-full sm:w-72 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -103,7 +116,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-800/60">
                         {% for m in members %}
-                        <tr class="hover:bg-slate-800/40" id="member-row-{{ m.id }}">
+                        <tr class="super-member-row hover:bg-slate-800/40" id="member-row-{{ m.id }}">
                             <td class="px-4 py-3 font-semibold text-white">{{ m.full_name }}</td>
                             <td class="px-4 py-3 font-mono text-slate-400">
                                 <div>{{ m.email }}</div>
@@ -131,7 +144,7 @@
                                         class="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10">
                                     {{ 'Deactivate' if m.is_active else 'Activate' }}
                                 </button>
-                                <button type="button" onclick="deleteMember({{ m.id }}, '{{ m.full_name|e }}')"
+                                <button type="button" onclick='deleteMember({{ m.id }}, {{ m.full_name|tojson }})'
                                         class="text-[10px] text-rose-400 border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10">Delete</button>
                             </td>
                         </tr>
@@ -184,6 +197,14 @@
 
     <script>
         lucide.createIcons();
+
+        function filterRows(inputId, rowSelector) {
+            const q = (document.getElementById(inputId).value || '').toLowerCase().trim();
+            document.querySelectorAll(rowSelector).forEach(row => {
+                const text = (row.innerText || '').toLowerCase();
+                row.classList.toggle('hidden', q !== '' && !text.includes(q));
+            });
+        }
 
         async function toggleMember(id) {
             if (!confirm('Toggle active status for this member?')) return;
@@ -258,7 +279,6 @@
         }
 
         function openEditAdmin(id, a) {
-            // a may be a full SQLAlchemy object serialized — use fields we need
             document.getElementById('ea_id').value = id;
             document.getElementById('ea_name').value = a.full_name || '';
             document.getElementById('ea_email').value = a.email || '';

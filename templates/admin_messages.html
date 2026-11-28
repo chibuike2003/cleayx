@@ -1,82 +1,94 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Member Messages — {{ rep.org_name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
-
-        <div class="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900">Member Support Messages</h1>
-                <p class="text-slate-500 text-sm">
-                    {{ rep.org_name }} ·
-                    <span class="font-mono">{{ pending_count }} pending</span>
-                </p>
-            </div>
-            <a href="/dashboard" class="px-4 py-2 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200 text-sm">
-                Back to Dashboard
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <a href="/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
+            <div>
+                <span class="font-extrabold text-white text-lg tracking-tight">{{ rep.org_name }}</span>
+                <span class="ml-2 text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-mono">{{ pending_count }} pending</span>
+            </div>
+        </div>
+        <a href="/dashboard" class="text-xs text-slate-400 hover:text-white font-mono">
+            Back to Dashboard
+        </a>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-6 py-10 space-y-6">
+        <div class="border-b border-slate-800 pb-4">
+            <h1 class="text-2xl font-bold text-white tracking-tight">Member Support Inbox</h1>
+            <p class="text-xs text-slate-400 font-mono mt-1">Respond to member inquiries and payment disputes</p>
         </div>
 
         {% if messages %}
         <div class="space-y-4">
             {% for msg in messages %}
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3" id="msg-{{ msg.id }}">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4" id="msg-{{ msg.id }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <p class="font-bold text-slate-900">{{ msg.subject }}</p>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            From <strong>{{ msg.member_name }}</strong>
+                        <p class="font-bold text-white text-sm">{{ msg.subject }}</p>
+                        <p class="text-xs text-slate-400 font-mono mt-0.5">
+                            From <strong class="text-slate-200">{{ msg.member_name }}</strong>
                             ({{ msg.member_email }})
                             · {{ msg.created_at.strftime('%d %b %Y, %H:%M') if msg.created_at else '' }}
                         </p>
                     </div>
-                    <span class="text-xs px-2.5 py-1 rounded-full font-medium
+                    <span class="text-[10px] font-mono px-2.5 py-1 rounded-full font-semibold border
                         {% if msg.status == 'RESOLVED' %}
-                            bg-emerald-100 text-emerald-700
+                            bg-emerald-500/15 text-emerald-400 border-emerald-500/30
                         {% else %}
-                            bg-amber-100 text-amber-700
+                            bg-amber-500/15 text-amber-300 border-amber-500/30
                         {% endif %}">
                         {{ msg.status }}
                     </span>
                 </div>
 
-                <p class="text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 border border-slate-100 rounded-lg p-3">
-                    {{ msg.message }}
-                </p>
+                <p class="text-xs text-slate-300 whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-xl p-4 leading-relaxed">{{ msg.message }}</p>
 
                 {% if msg.status != 'RESOLVED' %}
-                <div class="pt-2 border-t border-slate-100 space-y-2">
-                    <label class="block text-xs font-bold uppercase text-slate-500">Reply to member</label>
+                <div class="pt-2 border-t border-slate-800 space-y-3">
+                    <label class="block text-[11px] font-bold uppercase font-mono text-slate-400">Reply to member</label>
                     <textarea id="reply-{{ msg.id }}" rows="3"
-                              placeholder="Type your response..."
-                              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
-                    <button onclick="sendReply({{ msg.id }}, '{{ msg.member_email }}')"
-                            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg">
+                              placeholder="Type your official response..."
+                              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+                    <button onclick='sendReply({{ msg.id }}, {{ msg.member_email|tojson }})'
+                            class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition shadow-lg">
                         Send Reply & Mark Resolved
                     </button>
                 </div>
                 {% else %}
-                <p class="text-xs text-emerald-600 font-medium">
-                    Resolved{% if msg.resolved_at %} · {{ msg.resolved_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
-                </p>
+                <div class="space-y-2 pt-2 border-t border-slate-800">
+                    {% if msg.admin_reply %}
+                    <div class="text-xs text-slate-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">
+                        <span class="font-bold text-emerald-400 font-mono">Admin Reply:</span> {{ msg.admin_reply }}
+                    </div>
+                    {% endif %}
+                    <p class="text-[11px] text-emerald-400 font-mono">
+                        ✓ Resolved{% if msg.resolved_at %} · {{ msg.resolved_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
+                    </p>
+                </div>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
         {% else %}
-        <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500">
-            No member messages yet.
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs font-mono">
+            No member support messages yet.
         </div>
         {% endif %}
-
-    </div>
+    </main>
 
     <script>
+        lucide.createIcons();
         async function sendReply(msgId, email) {
             const textarea = document.getElementById('reply-' + msgId);
             const response = (textarea.value || '').trim();
@@ -98,13 +110,11 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message || 'Response sent.');
                     location.reload();
                 } else {
                     alert(data.message || data.error || 'Failed to send reply.');
                 }
             } catch (err) {
-                console.error(err);
                 alert('Network or server error.');
             }
         }
