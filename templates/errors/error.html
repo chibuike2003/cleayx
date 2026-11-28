@@ -1,0 +1,20 @@
+{% extends 'layouts/public.html' %}
+{% block title %}{{ heading }} | Clearyx{% endblock %}
+{% block main %}
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 grain pointer-events-none"></div>
+    <div class="page relative grid lg:grid-cols-[auto_1fr] gap-10 lg:gap-20 items-center py-24 lg:py-36">
+        <p class="font-serif font-light text-ink-300 leading-none select-none" style="font-size:clamp(7rem,18vw,15rem);font-variation-settings:'opsz' 144,'SOFT' 100" aria-hidden="true"><em>{{ code }}</em></p>
+        <div class="space-y-6 max-w-xl animate-rise">
+            <p class="eyebrow-accent">Error {{ code }}</p>
+            <h1 class="font-serif font-light text-display-lg text-balance" style="font-variation-settings:'opsz' 144,'SOFT' 30">{{ heading }}</h1>
+            <p class="lede">{{ message }}</p>
+            <div class="flex flex-wrap gap-3 pt-2">
+                <a href="/" class="btn-primary">Go to the home page</a>
+                <button type="button" onclick="history.length > 1 ? history.back() : (location.href = '/')" class="btn-secondary">Go back</button>
+            </div>
+            {% if request_id %}<p class="text-[13px] muted pt-4">If you need to contact us about this, kindly quote this reference: <span class="ref">{{ request_id }}</span></p>{% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

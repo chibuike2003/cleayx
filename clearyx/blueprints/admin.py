@@ -5,7 +5,7 @@ import secrets
 
 from flask import Blueprint, Response, current_app, jsonify, redirect, render_template, request, url_for
 
-from .. import config
+from .. import config, notifications
 from ..extensions import db
 from ..models import (
     AccountChangeRequest, AdminInvite, AuditLog, CENT, Donation, Due, Election, ElectionCandidate,
@@ -15,7 +15,6 @@ from ..models import (
 from ..security import get_active_rep, is_valid_nuban, parse_local_datetime, to_int
 from ..services import paystack
 from ..services.audit import audit, log_audit, verify_chain
-from ..services.email import Message, send_email_safe
 from ..services.finance import (
     ZERO, build_org_analytics, compute_member_org_debt, generate_receipt_id, get_dashboard_data,
     get_payment_item_title, is_due_applicable_to_member, parse_money,
@@ -34,7 +33,7 @@ def _has_co_admins(rep):
 def invite_admin():
     current_admin = get_active_rep()
     if not current_admin:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     data = request.get_json() or {}
 
@@ -44,16 +43,16 @@ def invite_admin():
     position_held = (data.get('position_held') or '').strip()
 
     if not all([full_name, email, phone_number, position_held]):
-        return jsonify({"error": "All fields are required"}), 400
+        return jsonify({"error": "Kindly fill in all the fields."}), 400
 
     if '@' not in email:
-        return jsonify({"error": "Enter a valid email address"}), 400
+        return jsonify({"error": "Kindly enter a valid email address."}), 400
 
     if OrgRep.query.filter(db.func.lower(OrgRep.email) == email).first():
-        return jsonify({"error": "An admin with this email already exists"}), 400
+        return jsonify({"error": "An executive with this email address already exists."}), 400
 
     if AdminInvite.query.filter_by(email=email, ref_code=current_admin.ref_code, is_used=False).first():
-        return jsonify({"error": "A pending invitation already exists for this email"}), 400
+        return jsonify({"error": "An invitation has already been sent to this email address."}), 400
 
     token = secrets.token_urlsafe(32)
 
@@ -71,30 +70,11 @@ def invite_admin():
 
     invite_url = url_for('auth.accept_invite', token=token, _external=True)
 
-    msg = Message(
-        subject=f"Admin Invitation: Access Dashboard for {current_admin.org_name}",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[email]
-    )
-    msg.body = f"""Hello {full_name},
-
-You have been invited by {current_admin.full_name} ({current_admin.position_held}) to join as an Admin for {current_admin.org_name} on Clearyx.
-
-Position Assigned: {position_held}
-Organization Reference Code: {current_admin.ref_code}
-
-Click the link below to set up your password and access your executive dashboard:
-{invite_url}
-
-This invitation link expires in {config.INVITE_TTL_DAYS} days.
-
-If you did not expect this invite, please ignore this email.
-"""
-    send_email_safe(msg)
-    audit(current_admin, 'ADMIN_INVITED', f"Invited {full_name} <{email}> as {position_held}")
+    notifications.executive_invited(email, full_name, position_held, current_admin, invite_url, config.INVITE_TTL_DAYS)
+    audit(current_admin, 'ADMIN_INVITED', f"Invited {full_name} to join the executive as {position_held}")
 
     return jsonify({
-        "message": "Admin invitation sent successfully!",
+        "message": "The invitation has been sent.",
         "email_sent": True,
         "invite_url": invite_url
     }), 200
@@ -105,17 +85,17 @@ def delete_invite(invite_id):
     """Cancel/delete a pending admin invite (same org only)."""
     current_admin = get_active_rep()
     if not current_admin:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     invite = db.session.get(AdminInvite, invite_id)
     if not invite:
-        return jsonify({"error": "Invite not found"}), 404
+        return jsonify({"error": "We could not find that invitation."}), 404
 
     if invite.ref_code != current_admin.ref_code:
-        return jsonify({"error": "Unauthorized"}), 403
+        return jsonify({"error": "You are not allowed to do this."}), 403
 
     if invite.is_used:
-        return jsonify({"error": "This invite has already been accepted and cannot be deleted."}), 400
+        return jsonify({"error": "This invitation has already been accepted, so it cannot be withdrawn."}), 400
 
     invitee_email = invite.email
     invitee_name = invite.full_name
@@ -124,23 +104,10 @@ def delete_invite(invite_id):
     db.session.delete(invite)
     db.session.commit()
 
-    msg = Message(
-        subject=f"Invitation cancelled — {org_name}",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[invitee_email]
-    )
-    msg.body = f"""Hello {invitee_name},
-
-The admin invitation you received for {org_name} on Clearyx has been cancelled by an organization administrator.
-
-If you believe this was a mistake, please contact your organization executives.
-
-The Clearyx Team
-"""
-    send_email_safe(msg)
+    notifications.invitation_cancelled(invitee_email, invitee_name, org_name)
 
     return jsonify({
-        "message": "Invitation deleted successfully.",
+        "message": "The invitation has been withdrawn.",
         "email_sent": True,
     }), 200
 
@@ -149,14 +116,14 @@ The Clearyx Team
 def request_account_change():
     requester = get_active_rep()
     if not requester:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     existing_request = AccountChangeRequest.query.filter_by(
         ref_code=requester.ref_code,
         status='PENDING'
     ).first()
     if existing_request:
-        return jsonify({"error": "There is already a pending account change request for your organization."}), 400
+        return jsonify({"error": "There is already a request to change your organisation’s bank account waiting for approval."}), 400
 
     purpose = (request.form.get('purpose_of_change') or '').strip()
     new_bank = (request.form.get('new_bank_name') or '').strip()
@@ -165,10 +132,10 @@ def request_account_change():
     doc_file = request.files.get('document')
 
     if not all([purpose, new_bank, new_acc_no, new_acc_name, doc_file and doc_file.filename]):
-        return jsonify({"error": "All fields including proof document are required."}), 400
+        return jsonify({"error": "Kindly fill in all the fields and attach the supporting document."}), 400
 
     if not is_valid_nuban(new_acc_no):
-        return jsonify({"error": "Account number must be a valid 10-digit NUBAN."}), 400
+        return jsonify({"error": "Kindly enter a valid 10-digit account number."}), 400
 
     try:
         filename = save_upload(doc_file, 'doc', config.ALLOWED_EXTENSIONS, private=True)
@@ -186,80 +153,38 @@ def request_account_change():
     )
     db.session.add(change_request)
     db.session.commit()
-    audit(requester, 'BANK_CHANGE_REQUESTED', f"Requested settlement change to {new_bank} — {new_acc_no} ({new_acc_name})")
+    audit(requester, 'BANK_CHANGE_REQUESTED', f"Asked to change the bank account to {new_bank} ({new_acc_no})")
 
     org_admins = OrgRep.query.filter_by(ref_code=requester.ref_code).all()
     dashboard_url = url_for('admin.dashboard', _external=True)
 
-    msg = Message(
-        subject=f"Account Change Request Submitted — {requester.org_name}",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[requester.email]
-    )
-    msg.body = f"""Hello {requester.full_name},
-
-Your request to update the bank settlement details for {requester.org_name} has been submitted successfully.
-
-Requested Settlement Details:
-Bank: {new_bank}
-Account Number: {new_acc_no}
-Account Name: {new_acc_name}
-
-Reason:
-"{purpose}"
-
-This request is now pending approval from another executive/admin of your organization.
-"""
-    send_email_safe(msg)
+    notifications.bank_change_requested(requester, new_bank, new_acc_no, new_acc_name, purpose)
 
     for admin in org_admins:
         if admin.id != requester.id:
-            co_msg = Message(
-                subject=f"ACTION REQUIRED: Approve Bank Account Update for {requester.org_name}",
-                sender=current_app.config['MAIL_DEFAULT_SENDER'],
-                recipients=[admin.email]
-            )
-            co_msg.body = f"""Hello {admin.full_name},
+            notifications.bank_change_needs_approval(admin, requester, new_bank, new_acc_no, new_acc_name, purpose, dashboard_url)
 
-{requester.full_name} ({requester.position_held}) has requested to update the official bank settlement details for {requester.org_name}.
-
---- PROPOSED NEW ACCOUNT DETAILS ---
-Bank: {new_bank}
-Account Number: {new_acc_no}
-Account Name: {new_acc_name}
-
---- PURPOSE OF CHANGE ---
-"{purpose}"
-
---- REQUIRED ACTION ---
-As a co-admin, your approval is required to apply these changes.
-Please log in to your dashboard to review the backing document and accept or reject the changes:
-
-{dashboard_url}
-"""
-            send_email_safe(co_msg)
-
-    return jsonify({"message": "Account change request submitted! Co-admins have been notified via email."}), 201
+    return jsonify({"message": "Your request has been recorded. The other executives have been notified by email."}), 201
 
 
 @bp.route('/api/approve-account-change/<int:request_id>', methods=['POST'])
 def approve_account_change(request_id):
     approver = get_active_rep()
     if not approver:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     change_req = db.session.get(AccountChangeRequest, request_id)
     if not change_req:
-        return jsonify({"error": "Request not found"}), 404
+        return jsonify({"error": "We could not find that request."}), 404
 
     if change_req.ref_code != approver.ref_code:
-        return jsonify({"error": "Unauthorized"}), 403
+        return jsonify({"error": "You are not allowed to do this."}), 403
 
     if change_req.requested_by_id == approver.id:
-        return jsonify({"error": "You cannot approve your own change request. Another co-admin must accept it."}), 400
+        return jsonify({"error": "You cannot approve a request you made yourself. Another executive must approve it."}), 400
 
     if change_req.status != 'PENDING':
-        return jsonify({"error": "This request has already been processed."}), 400
+        return jsonify({"error": "This request has already been attended to."}), 400
 
     change_req.status = 'APPROVED'
     change_req.approved_by_id = approver.id
@@ -280,28 +205,12 @@ def approve_account_change(request_id):
             admin.subaccount_code = subaccount_code
 
     db.session.commit()
-    audit(approver, 'BANK_CHANGE_APPROVED', f"Approved settlement change to {change_req.new_bank_name} — {change_req.new_account_number}")
+    audit(approver, 'BANK_CHANGE_APPROVED', f"Approved the new bank account: {change_req.new_bank_name} ({change_req.new_account_number})")
 
     for admin in all_org_admins:
-        msg = Message(
-            subject=f"APPROVED: Bank Settlement Details Updated — {approver.org_name}",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[admin.email]
-        )
-        msg.body = f"""Hello {admin.full_name},
+        notifications.bank_change_approved(admin, approver, change_req.new_bank_name, change_req.new_account_number, change_req.new_account_name)
 
-The bank settlement details for {approver.org_name} have been updated following approval by {approver.full_name} ({approver.position_held}).
-
---- NEW ACTIVE SETTLEMENT ACCOUNT ---
-Bank Name: {change_req.new_bank_name}
-Account Number: {change_req.new_account_number}
-Account Name: {change_req.new_account_name}
-
-All future membership dues and payments will now settle into this account.
-"""
-        send_email_safe(msg)
-
-    return jsonify({"message": "Account change approved! Settlement details updated for all organization dashboards."}), 200
+    return jsonify({"message": "Approved. Payments will now go into the new bank account."}), 200
 
 
 @bp.route('/api/reject-account-change/<int:request_id>', methods=['POST'])
@@ -309,45 +218,34 @@ def reject_account_change(request_id):
     """Allow any org admin (including the requester cancelling or a co-admin declining) to reject a pending bank change."""
     actor = get_active_rep()
     if not actor:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     change_req = db.session.get(AccountChangeRequest, request_id)
     if not change_req:
-        return jsonify({"error": "Request not found"}), 404
+        return jsonify({"error": "We could not find that request."}), 404
     if change_req.ref_code != actor.ref_code:
-        return jsonify({"error": "Unauthorized"}), 403
+        return jsonify({"error": "You are not allowed to do this."}), 403
 
     if change_req.status != 'PENDING':
-        return jsonify({"error": "This request has already been processed."}), 400
+        return jsonify({"error": "This request has already been attended to."}), 400
 
     change_req.status = 'REJECTED'
     change_req.approved_by_id = actor.id
     db.session.commit()
-    audit(actor, 'BANK_CHANGE_REJECTED', f"Bank change request #{change_req.id} closed without applying")
+    audit(actor, 'BANK_CHANGE_REJECTED', "Closed the request to change the bank account. The current account remains in use.")
 
     action_word = "cancelled" if change_req.requested_by_id == actor.id else f"declined by {actor.full_name}"
     for admin in OrgRep.query.filter_by(ref_code=actor.ref_code).all():
-        msg = Message(
-            subject=f"Bank Account Change Request {action_word.capitalize()} — {actor.org_name}",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[admin.email]
-        )
-        msg.body = f"""Hello {admin.full_name},
+        notifications.bank_change_closed(admin, actor, change_req.requested_by_id == actor.id, change_req.new_bank_name, change_req.new_account_number)
 
-The pending bank settlement change request ({change_req.new_bank_name} — {change_req.new_account_number}) for {actor.org_name} has been {action_word}.
-
-Your current active settlement account ({actor.bank_name} — {actor.account_number}) remains unchanged.
-"""
-        send_email_safe(msg)
-
-    return jsonify({"message": f"Bank account change request {action_word}."}), 200
+    return jsonify({"message": f"The request to change the bank account has been {action_word}."}), 200
 
 
 @bp.route('/api/admin/expenses/create', methods=['POST'])
 def create_expense():
     rep = get_active_rep()
     if not rep:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     title = (request.form.get('title') or '').strip()
     category = (request.form.get('category') or 'General').strip()
@@ -356,7 +254,7 @@ def create_expense():
     doc_file = request.files.get('document')
 
     if not title or not amount_raw:
-        return jsonify({"error": "Expense title and amount are required."}), 400
+        return jsonify({"error": "Kindly enter what the money was spent on and the amount."}), 400
 
     try:
         amount_val = parse_money(amount_raw)
@@ -387,11 +285,11 @@ def create_expense():
     db.session.add(expense)
     db.session.commit()
 
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_LOGGED', f"Logged expense '{title}' (₦{amount_val:,.2f}) [{initial_status}]")
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_LOGGED', f"Recorded the expense \"{title}\" of ₦{amount_val:,.2f}" + (" (awaiting a second signature)" if initial_status == "PENDING_APPROVAL" else ""))
     msg = (
-        "Expense logged! Awaiting co-admin countersignature."
+        "The expense has been recorded. Another executive must sign it before it is approved."
         if initial_status == 'PENDING_APPROVAL'
-        else "Expense recorded and verified on organization statement!"
+        else "The expense has been recorded."
     )
     return jsonify({"message": msg, "status": initial_status}), 201
 
@@ -401,35 +299,35 @@ def verify_expense(expense_id):
     """Dual-admin countersignature for an organization expenditure."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     expense = Expense.query.filter_by(id=expense_id, ref_code=rep.ref_code).first()
     if not expense:
-        return jsonify({"error": "Expense record not found"}), 404
+        return jsonify({"error": "We could not find that expense."}), 404
 
     if expense.status == 'VERIFIED':
-        return jsonify({"error": "This expense has already been verified."}), 400
+        return jsonify({"error": "This expense has already been approved."}), 400
 
     admin_count = OrgRep.query.filter_by(ref_code=rep.ref_code, is_active=True).count()
     if admin_count > 1 and expense.recorded_by_id == rep.id:
-        return jsonify({"error": "Dual-admin governance: Another co-admin must countersign an expense you logged."}), 400
+        return jsonify({"error": "You cannot approve an expense you recorded yourself. Another executive must sign it."}), 400
 
     expense.status = 'VERIFIED'
     expense.approved_by_id = rep.id
     db.session.commit()
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_COUNTERSIGNED', f"Countersigned expense '{expense.title}' (₦{expense.amount:,.2f})")
-    return jsonify({"message": f"Expense '{expense.title}' countersigned and verified!"}), 200
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_COUNTERSIGNED', f"Signed the expense \"{expense.title}\" of ₦{expense.amount:,.2f}")
+    return jsonify({"message": f"You have signed the expense “{expense.title}”. It is now approved."}), 200
 
 
 @bp.route('/api/admin/expenses/delete/<int:expense_id>', methods=['POST', 'DELETE'])
 def delete_expense(expense_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     expense = Expense.query.filter_by(id=expense_id, ref_code=rep.ref_code).first()
     if not expense:
-        return jsonify({"error": "Expense record not found"}), 404
+        return jsonify({"error": "We could not find that expense."}), 404
 
     # Dual control: once an expense is verified, removing it from the books needs a second admin.
     if _has_co_admins(rep) and expense.status in ('VERIFIED', 'PENDING_DELETION'):
@@ -437,10 +335,10 @@ def delete_expense(expense_id):
             expense.status = 'PENDING_DELETION'
             expense.deletion_requested_by_id = rep.id
             db.session.commit()
-            audit(rep, 'EXPENSE_DELETION_REQUESTED', f"Requested deletion of verified expense '{expense.title}' (₦{expense.amount:,.2f})")
-            return jsonify({"message": "Deletion requested. Another admin must confirm before the expense is removed."}), 202
+            audit(rep, 'EXPENSE_DELETION_REQUESTED', f"Asked for the expense \"{expense.title}\" (₦{expense.amount:,.2f}) to be removed")
+            return jsonify({"message": "Your request has been recorded. Another executive must agree before the expense is removed."}), 202
         if expense.deletion_requested_by_id == rep.id:
-            return jsonify({"error": "Dual-admin governance: another admin must confirm the deletion you requested."}), 400
+            return jsonify({"error": "You asked for this to be removed, so another executive must agree to it."}), 400
 
     exp_title = expense.title
     exp_amt = expense.amount
@@ -449,8 +347,8 @@ def delete_expense(expense_id):
     db.session.delete(expense)
     db.session.commit()
     remove_upload(doc_name)
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_DELETED', f"Deleted expense '{exp_title}' (₦{exp_amt:,.2f})")
-    return jsonify({"message": "Expense deleted from statement."}), 200
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'EXPENSE_DELETED', f"Removed the expense \"{exp_title}\" of ₦{exp_amt:,.2f}")
+    return jsonify({"message": "The expense has been removed."}), 200
 
 
 @bp.route('/dashboard')
@@ -495,15 +393,15 @@ def toggle_financial_transparency():
     """Toggle read-only financial summary visibility for active members of the organization."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     new_val = not bool(rep.share_financials_with_members)
     rep.organization.share_financials_with_members = new_val
     db.session.commit()
-    state_str = "ENABLED (active members can view read-only treasury summary)" if new_val else "DISABLED (treasury summary hidden from members)"
-    audit(rep, 'TRANSPARENCY_TOGGLED', f"Member financial transparency {state_str}")
+    state_str = "Members can now see a summary of the accounts" if new_val else "Members can no longer see the summary of accounts"
+    audit(rep, 'TRANSPARENCY_TOGGLED', ("Allowed members to see the summary of accounts" if new_val else "Stopped members from seeing the summary of accounts"))
     return jsonify({
-        'message': f'Member financial transparency {state_str}.',
+        'message': f'{state_str}.',
         'share_financials_with_members': new_val
     }), 200
 
@@ -517,11 +415,11 @@ def export_payments_csv():
     payments = Payment.query.filter_by(ref_code=rep.ref_code, status='SUCCESS').order_by(Payment.paid_at.desc()).all()
     si = io.StringIO()
     cw = csv.writer(si)
-    cw.writerow(['Receipt ID', 'Paystack Reference', 'Member Name', 'Member Email', 'Item Paid', 'Base Amount (NGN)', 'Service Fee (NGN)', 'Total Settled (NGN)', 'Paid At (UTC)'])
+    cw.writerow(['Receipt number', 'Payment reference', 'Member', 'Email', 'Purpose', 'Amount (NGN)', 'Service charge (NGN)', 'Total paid (NGN)', 'Date paid (UTC)'])
     for p in payments:
         cw.writerow([
             p.receipt_id,
-            p.paystack_ref,
+            'Bank transfer' if (p.paystack_ref or '').startswith('OFFLINE-') else p.paystack_ref,
             p.member.full_name if p.member else 'Member',
             p.member.email if p.member else '',
             get_payment_item_title(p),
@@ -534,7 +432,7 @@ def export_payments_csv():
     return Response(
         output,
         mimetype='text/csv',
-        headers={'Content-Disposition': f'attachment;filename={rep.ref_code}_Payments_Ledger.csv'}
+        headers={'Content-Disposition': f'attachment;filename={rep.ref_code}_Payments.csv'}
     )
 
 
@@ -547,24 +445,23 @@ def export_expenses_csv():
     expenses = Expense.query.filter_by(ref_code=rep.ref_code).order_by(Expense.spent_at.desc()).all()
     si = io.StringIO()
     cw = csv.writer(si)
-    cw.writerow(['Expense ID', 'Date', 'Title', 'Category', 'Description', 'Amount (NGN)', 'Status', 'Logged By', 'Countersigned By'])
+    cw.writerow(['Date', 'Spent on', 'Category', 'Description', 'Amount (NGN)', 'Status', 'Recorded by', 'Signed by'])
     for e in expenses:
         cw.writerow([
-            e.id,
             e.spent_at.strftime('%Y-%m-%d %H:%M:%S') if e.spent_at else '',
             e.title,
             e.category,
             e.description or '',
             f"{(e.amount or ZERO):.2f}",
-            e.status or 'VERIFIED',
-            e.recorded_by.full_name if e.recorded_by else 'Admin',
-            e.approved_by.full_name if e.approved_by else '—'
+            {'PENDING_APPROVAL': 'Awaiting second signature', 'PENDING_DELETION': 'Removal requested'}.get(e.status, 'Approved'),
+            e.recorded_by.full_name if e.recorded_by else 'An executive',
+            e.approved_by.full_name if e.approved_by else ''
         ])
     output = si.getvalue()
     return Response(
         output,
         mimetype='text/csv',
-        headers={'Content-Disposition': f'attachment;filename={rep.ref_code}_Expenditure_Ledger.csv'}
+        headers={'Content-Disposition': f'attachment;filename={rep.ref_code}_Expenses.csv'}
     )
 
 
@@ -582,7 +479,7 @@ def export_members_standing_csv():
 
     si = io.StringIO()
     cw = csv.writer(si)
-    cw.writerow(['Member ID', 'Full Name', 'Email', 'Phone', 'Tier', 'Org Role', 'State / LGA', 'Total Paid (NGN)', 'Total Owed (NGN)', 'Clearance Status'])
+    cw.writerow(['Full name', 'Email', 'Phone', 'Membership', 'Office held', 'LGA, State', 'Total paid (NGN)', 'Amount owing (NGN)', 'Standing'])
     for mship in memberships:
         m = mship.member
         if not m:
@@ -590,7 +487,6 @@ def export_members_standing_csv():
         paid = paid_by_member.get(m.id, ZERO)
         owed = compute_member_org_debt(m.id, rep.ref_code)
         cw.writerow([
-            m.id,
             m.full_name,
             m.email,
             m.phone_number,
@@ -599,7 +495,7 @@ def export_members_standing_csv():
             f"{m.local_government}, {m.state_of_origin}",
             f"{paid:.2f}",
             f"{owed:.2f}",
-            'CLEARED' if owed <= CENT else 'OWING'
+            'Financial member' if owed <= CENT else 'Owing'
         ])
     output = si.getvalue()
     return Response(
@@ -654,17 +550,17 @@ def admin_members():
 def toggle_member_approval_mode():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     new_mode = not bool(rep.require_member_approval)
     for admin in OrgRep.query.filter_by(ref_code=rep.ref_code).all():
         admin.require_member_approval = new_mode
     db.session.commit()
 
-    mode_str = "enabled (new members require admin approval)" if new_mode else "disabled (members join immediately with Ref Code)"
-    audit(rep, 'APPROVAL_MODE_TOGGLED', f"Member approval gate {mode_str}")
+    mode_str = "New members will now wait for an executive to approve them" if new_mode else "New members can now join straight away with the reference code"
+    audit(rep, 'APPROVAL_MODE_TOGGLED', f"Turned {'on' if new_mode else 'off'} approval for new members")
     return jsonify({
-        'message': f'Member approval gate {mode_str}.',
+        'message': f'{mode_str}.',
         'require_member_approval': new_mode
     }), 200
 
@@ -673,53 +569,39 @@ def toggle_member_approval_mode():
 def approve_pending_member(member_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     membership = Membership.query.filter_by(member_id=member_id, ref_code=rep.ref_code).first()
     if not membership:
-        return jsonify({'error': 'Membership request not found'}), 404
+        return jsonify({'error': 'We could not find that request.'}), 404
     if membership.status == 'ACTIVE':
-        return jsonify({'message': 'Member is already active.'}), 200
+        return jsonify({'message': 'This member is already active.'}), 200
 
     membership.status = 'ACTIVE'
     membership.joined_at = utcnow()
     db.session.commit()
     if membership.member:
-        audit(rep, 'MEMBER_APPROVED', f"Approved membership for {membership.member.full_name} (#{member_id})")
+        audit(rep, 'MEMBER_APPROVED', f"Approved {membership.member.full_name} as a member")
 
     if membership.member:
-        msg = Message(
-            subject=f"Membership Approved — {rep.org_name}",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[membership.member.email]
-        )
-        msg.body = f"""Hello {membership.member.full_name},
+        notifications.membership_approved(membership.member, rep, url_for('members.member_dashboard', _external=True))
 
-Your request to join {rep.org_name} ({rep.ref_code}) has been approved by an organization administrator!
-
-You can now access your dues, receipts, and elections portal at:
-{url_for('members.member_dashboard', _external=True)}
-
-The Clearyx Team
-"""
-        send_email_safe(msg)
-
-    return jsonify({'message': 'Member approved and activated!'}), 200
+    return jsonify({'message': 'The member has been approved.'}), 200
 
 
 @bp.route('/api/admin/members/<int:member_id>', methods=['GET'])
 def get_member_details(member_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     membership = Membership.query.filter_by(member_id=member_id, ref_code=rep.ref_code).first()
     if not membership:
-        return jsonify({'error': 'Member not found in your organization'}), 404
+        return jsonify({'error': 'We could not find that member in your organisation.'}), 404
 
     member = db.session.get(Member, member_id)
     if not member:
-        return jsonify({'error': 'Member not found'}), 404
+        return jsonify({'error': 'We could not find that member.'}), 404
 
     return jsonify({
         'id': member.id,
@@ -737,21 +619,21 @@ def get_member_details(member_id):
 def edit_organization_member():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
     try:
         member_id = int(data.get('member_id'))
     except (TypeError, ValueError):
-        return jsonify({'error': 'Missing member ID'}), 400
+        return jsonify({'error': 'Kindly choose a member.'}), 400
 
     membership = Membership.query.filter_by(member_id=member_id, ref_code=rep.ref_code).first()
     if not membership:
-        return jsonify({'error': 'Member not found in your organization'}), 404
+        return jsonify({'error': 'We could not find that member in your organisation.'}), 404
 
     member = db.session.get(Member, member_id)
     if not member:
-        return jsonify({'error': 'Member not found'}), 404
+        return jsonify({'error': 'We could not find that member.'}), 404
 
     new_name = (data.get('full_name') or member.full_name).strip()
     new_email = (data.get('email') or member.email).strip().lower()
@@ -764,7 +646,7 @@ def edit_organization_member():
     # Email and phone are login credentials (and the password-reset channel). Letting an org admin
     # change them would allow an account takeover, so only the member or the platform owner can.
     if new_email != (member.email or '').lower() or new_phone != (member.phone_number or ''):
-        return jsonify({'error': 'Email and phone number are login credentials and can only be changed by the member from their own profile.'}), 400
+        return jsonify({'error': 'Members sign in with their email and phone number, so only the member can change them from their own profile.'}), 400
 
     # Organization-specific membership fields are always updated safely
     membership.member_tier = new_tier
@@ -779,29 +661,29 @@ def edit_organization_member():
 
     try:
         db.session.commit()
-        audit(rep, 'MEMBER_UPDATED', f"Updated member #{member.id} ({member.full_name}) — Tier: {new_tier}")
-        return jsonify({'message': 'Member details and organization tier updated successfully!'})
+        audit(rep, 'MEMBER_UPDATED', f"Updated the record of {member.full_name} (tier: {new_tier})")
+        return jsonify({'message': 'The member’s details have been updated.'})
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Error updating member: {e}")
-        return jsonify({'error': 'Failed to update member details.'}), 500
+        return jsonify({'error': 'Sorry, the member’s details could not be updated. Kindly try again.'}), 500
 
 
 @bp.route('/api/admin/members/delete', methods=['POST'])
 def delete_organization_member():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
     member_id = data.get('member_id')
 
     if not member_id:
-        return jsonify({'error': 'Missing member ID'}), 400
+        return jsonify({'error': 'Kindly choose a member.'}), 400
 
     membership = Membership.query.filter_by(member_id=member_id, ref_code=rep.ref_code).first()
     if not membership:
-        return jsonify({'error': 'Membership record not found in your organization'}), 404
+        return jsonify({'error': 'We could not find that member in your organisation.'}), 404
 
     member_name = membership.member.full_name if membership.member else f"#{member_id}"
     try:
@@ -810,9 +692,9 @@ def delete_organization_member():
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Error removing member: {e}")
-        return jsonify({'error': 'Failed to delete member.'}), 500
-    audit(rep, 'MEMBER_REMOVED', f"Removed {member_name} from the organization")
-    return jsonify({'message': 'Member removed from organization successfully!'})
+        return jsonify({'error': 'Sorry, the member could not be removed. Kindly try again.'}), 500
+    audit(rep, 'MEMBER_REMOVED', f"Removed {member_name} from the membership register")
+    return jsonify({'message': 'The member has been removed from the organisation.'})
 
 
 @bp.route('/admin/dues', methods=['GET'])
@@ -866,42 +748,27 @@ def admin_dues():
 def send_donation_acknowledgement():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
     donation_id = data.get('donation_id')
     donation = db.session.get(Donation, donation_id) if donation_id else None
 
     if not donation or donation.ref_code != rep.ref_code:
-        return jsonify({'error': 'Donation record not found'}), 404
+        return jsonify({'error': 'We could not find that donation.'}), 404
 
-    msg = Message(
-        subject=f"Thank You for Your Donation to {rep.org_name}!",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[donation.member_email]
-    )
-    note_line = f'\nNote / Purpose: "{donation.note}"\n' if donation.note else '\n'
-    msg.body = f"""Hello {donation.member_name},
-
-On behalf of the executive team at {rep.org_name}, thank you for your generous freewill donation of ₦{donation.amount:,.2f}.{note_line}
-Your support and commitment to {rep.org_name} are deeply appreciated.
-
-Warm regards,
-{rep.full_name} ({rep.position_held})
-{rep.org_name} Executive Team
-"""
-    send_email_safe(msg)
+    notifications.donation_thanks(donation, rep)
 
     donation.acknowledged = True
     db.session.commit()
-    return jsonify({'message': 'Automated thank-you email dispatched!'}), 200
+    return jsonify({'message': 'A thank-you email has been sent.'}), 200
 
 
 @bp.route('/api/admin/dues/create', methods=['POST'])
 def create_due():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
 
@@ -919,7 +786,7 @@ def create_due():
         auto_fine_amount = ZERO
 
     if not title or not description or amount is None:
-        return jsonify({'error': 'Title, description, and amount are required.'}), 400
+        return jsonify({'error': 'Kindly fill in the title, description and amount.'}), 400
 
     try:
         amount_val = parse_money(amount)
@@ -941,24 +808,24 @@ def create_due():
         )
         db.session.add(new_due)
         db.session.commit()
-        log_audit(rep.ref_code, rep.full_name, rep.position_held, 'DUE_CREATED', f"Published due '{title}' (₦{amount_val:,.2f}) [Tier: {target_tier}]")
-        return jsonify({'message': 'Due created successfully!'}), 201
+        log_audit(rep.ref_code, rep.full_name, rep.position_held, 'DUE_CREATED', f"Published the due \"{title}\" of ₦{amount_val:,.2f}" + (f" for {target_tier} members" if target_tier != "ALL" else ""))
+        return jsonify({'message': 'The due has been published.'}), 201
 
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Error creating due: {e}")
-        return jsonify({'error': 'Failed to create due due to a server error.'}), 500
+        return jsonify({'error': 'Sorry, the due could not be published. Kindly try again.'}), 500
 
 
 @bp.route('/api/admin/dues/edit/<int:due_id>', methods=['POST'])
 def edit_due(due_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     due = Due.query.filter_by(id=due_id, ref_code=rep.ref_code).first()
     if not due:
-        return jsonify({'error': 'Due record not found'}), 404
+        return jsonify({'error': 'We could not find that due.'}), 404
 
     data = request.get_json() or {}
     title = (data.get('title') or due.title).strip()
@@ -993,8 +860,8 @@ def edit_due(due_id):
             pass
 
     db.session.commit()
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'DUE_UPDATED', f"Edited due '{due.title}' (₦{amount_val:,.2f})")
-    return jsonify({'message': 'Due updated successfully!'})
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'DUE_UPDATED', f"Edited the due \"{due.title}\" (now ₦{amount_val:,.2f})")
+    return jsonify({'message': 'The due has been updated.'})
 
 
 @bp.route('/api/admin/dues/apply-late-fines/<int:due_id>', methods=['POST'])
@@ -1002,15 +869,15 @@ def apply_late_fines(due_id):
     """Issue automated late-payment penalties to applicable active members who still owe on this due."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     due = Due.query.filter_by(id=due_id, ref_code=rep.ref_code).first()
     if not due:
-        return jsonify({'error': 'Due record not found'}), 404
+        return jsonify({'error': 'We could not find that due.'}), 404
 
     penalty = (due.auto_fine_amount or ZERO)
     if penalty <= 0:
-        return jsonify({'error': 'No late-payment auto-fine amount is configured on this due. Edit the due to set a penalty amount.'}), 400
+        return jsonify({'error': 'No late fee has been set for this due. Kindly edit the due and enter one.'}), 400
 
     memberships = Membership.query.filter_by(ref_code=rep.ref_code, status='ACTIVE').all()
     payments = Payment.query.filter_by(ref_code=rep.ref_code, due_id=due.id, status='SUCCESS').all()
@@ -1042,8 +909,8 @@ def apply_late_fines(due_id):
         issued_count += 1
 
     db.session.commit()
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'LATE_FINES_APPLIED', f"Applied ₦{penalty:,.2f} late fine for '{due.title}' to {issued_count} member(s)")
-    return jsonify({'message': f'Late penalty (₦{penalty:,.2f}) issued to {issued_count} defaulting member(s)!'}), 200
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'LATE_FINES_APPLIED', f"Charged the ₦{penalty:,.2f} late fee for \"{due.title}\" to {issued_count} member" + ("" if issued_count == 1 else "s"))
+    return jsonify({'message': f'A late fee of ₦{penalty:,.2f} has been charged to {issued_count} member{"" if issued_count == 1 else "s"} who did not pay on time.'}), 200
 
 
 @bp.route('/api/admin/offline-payments/create', methods=['POST'])
@@ -1051,7 +918,7 @@ def create_offline_payment():
     """Log an offline / direct bank transfer payment for co-admin verification."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     member_id = request.form.get('member_id')
     item_key = (request.form.get('item_key') or '').strip()  # e.g. 'due:3' or 'fine:5'
@@ -1060,11 +927,11 @@ def create_offline_payment():
     proof_file = request.files.get('proof')
 
     if not member_id or not item_key or not amount_raw or not bank_ref:
-        return jsonify({'error': 'Member, item, amount, and bank transfer reference are required.'}), 400
+        return jsonify({'error': 'Kindly choose the member and what was paid for, and enter the amount and the bank reference.'}), 400
 
     m_id = to_int(member_id)
     if not m_id:
-        return jsonify({'error': 'Invalid member.'}), 400
+        return jsonify({'error': 'We could not find that member.'}), 400
     try:
         amount_val = parse_money(amount_raw)
     except ValueError as exc:
@@ -1072,7 +939,7 @@ def create_offline_payment():
 
     membership = Membership.query.filter_by(member_id=m_id, ref_code=rep.ref_code, status='ACTIVE').first()
     if not membership or not membership.member:
-        return jsonify({'error': 'Selected member is not active in your organization.'}), 404
+        return jsonify({'error': 'That member is not active in your organisation.'}), 404
 
     due_id = None
     fine_id = None
@@ -1081,17 +948,17 @@ def create_offline_payment():
     if kind == 'due' and item_id:
         due = Due.query.filter_by(id=item_id, ref_code=rep.ref_code).first()
         if not due:
-            return jsonify({'error': 'Selected due does not belong to your organization.'}), 404
+            return jsonify({'error': 'That due does not belong to your organisation.'}), 404
         due_id = due.id
     elif kind == 'fine' and item_id:
         fine = Fine.query.filter_by(id=item_id, ref_code=rep.ref_code, member_id=m_id).first()
         if not fine:
-            return jsonify({'error': 'Selected fine was not issued to this member in your organization.'}), 404
+            return jsonify({'error': 'That fine was not charged to this member.'}), 404
         if fine.status == 'PAID':
             return jsonify({'error': 'This fine has already been paid.'}), 400
         fine_id = fine.id
     else:
-        return jsonify({'error': 'Select a valid due or fine.'}), 400
+        return jsonify({'error': 'Kindly choose a due or a fine.'}), 400
 
     filename = None
     if proof_file and proof_file.filename:
@@ -1119,8 +986,8 @@ def create_offline_payment():
         # Single-admin org: auto-approve and generate official receipt immediately
         return _finalize_offline_payment_approval(off_req, rep)
 
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'OFFLINE_PAYMENT_LOGGED', f"Logged offline transfer ₦{amount_val:,.2f} for {membership.member.full_name} (Ref: {bank_ref})")
-    return jsonify({'message': 'Offline transfer logged! A co-admin must approve it to issue an official receipt.'}), 201
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'OFFLINE_PAYMENT_LOGGED', f"Recorded a bank transfer of ₦{amount_val:,.2f} from {membership.member.full_name}")
+    return jsonify({'message': 'The transfer has been recorded. Another executive must confirm it before a receipt is issued.'}), 201
 
 
 def _finalize_offline_payment_approval(off_req, approver):
@@ -1143,7 +1010,7 @@ def _finalize_offline_payment_approval(off_req, approver):
             off_req.status = 'REJECTED'
             off_req.approved_by_id = approver.id
             db.session.commit()
-            return jsonify({'error': 'This fine was already settled; the duplicate transfer record has been closed.'}), 400
+            return jsonify({'error': 'This fine had already been paid, so this second record has been closed.'}), 400
         off_req.fine.status = 'PAID'
 
     off_req.status = 'APPROVED'
@@ -1152,31 +1019,15 @@ def _finalize_offline_payment_approval(off_req, approver):
     db.session.add(payment)
     db.session.commit()
 
-    log_audit(approver.ref_code, approver.full_name, approver.position_held, 'OFFLINE_PAYMENT_APPROVED', f"Approved offline payment {unique_receipt_id} (₦{off_req.amount:,.2f})")
+    log_audit(approver.ref_code, approver.full_name, approver.position_held, 'OFFLINE_PAYMENT_APPROVED', f"Confirmed a bank transfer of ₦{off_req.amount:,.2f} and issued receipt {unique_receipt_id}")
 
     if off_req.member:
         verify_link = url_for('public.public_verify_receipt', receipt_id=unique_receipt_id, _external=True)
         item_title = get_payment_item_title(payment)
-        msg = Message(
-            subject=f"Official Receipt [{unique_receipt_id}] — Offline Transfer Verified ({approver.org_name})",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[off_req.member.email]
-        )
-        msg.body = f"""Hello {off_req.member.full_name},
-
-Your bank transfer (Ref: {off_req.bank_ref}) has been verified and approved by {approver.org_name} executives.
-
-RECEIPT ID: {unique_receipt_id}
-Item Paid: {item_title}
-Amount Credited: ₦{off_req.amount:,.2f}
-Verify Online: {verify_link}
-
-The Clearyx Team
-"""
-        send_email_safe(msg)
+        notifications.transfer_receipt(off_req.member, approver.org_name, unique_receipt_id, item_title, off_req.amount, off_req.bank_ref, verify_link)
 
     return jsonify({
-        'message': f'Offline payment verified! Official Receipt {unique_receipt_id} generated and emailed to member.',
+        'message': f'The transfer has been confirmed. Receipt {unique_receipt_id} has been sent to the member by email.',
         'receipt_id': unique_receipt_id
     }), 200
 
@@ -1185,17 +1036,17 @@ The Clearyx Team
 def approve_offline_payment(req_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     off_req = OfflinePaymentRequest.query.filter_by(id=req_id, ref_code=rep.ref_code).first()
     if not off_req:
-        return jsonify({'error': 'Offline payment request not found'}), 404
+        return jsonify({'error': 'We could not find that transfer.'}), 404
     if off_req.status != 'PENDING':
-        return jsonify({'error': 'This request has already been processed.'}), 400
+        return jsonify({'error': 'This request has already been attended to.'}), 400
 
     admin_count = OrgRep.query.filter_by(ref_code=rep.ref_code, is_active=True).count()
     if admin_count > 1 and off_req.recorded_by_id == rep.id:
-        return jsonify({'error': 'Dual-admin governance: Another co-admin must approve an offline payment you logged.'}), 400
+        return jsonify({'error': 'You cannot confirm a transfer you recorded yourself. Another executive must confirm it.'}), 400
 
     return _finalize_offline_payment_approval(off_req, rep)
 
@@ -1204,38 +1055,38 @@ def approve_offline_payment(req_id):
 def reject_offline_payment(req_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     off_req = OfflinePaymentRequest.query.filter_by(id=req_id, ref_code=rep.ref_code).first()
     if not off_req or off_req.status != 'PENDING':
-        return jsonify({'error': 'Pending request not found'}), 404
+        return jsonify({'error': 'We could not find that transfer.'}), 404
 
     off_req.status = 'REJECTED'
     off_req.approved_by_id = rep.id
     db.session.commit()
-    audit(rep, 'OFFLINE_PAYMENT_REJECTED', f"Rejected offline payment request #{off_req.id}")
-    return jsonify({'message': 'Offline payment request declined.'}), 200
+    audit(rep, 'OFFLINE_PAYMENT_REJECTED', f"Declined a recorded bank transfer of ₦{off_req.amount:,.2f}")
+    return jsonify({'message': 'The transfer has been declined.'}), 200
 
 
 @bp.route('/api/admin/dues/delete/<int:due_id>', methods=['POST'])
 def delete_due(due_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     due = Due.query.filter_by(id=due_id, ref_code=rep.ref_code).first()
     if not due:
-        return jsonify({'error': 'Due record not found'}), 404
+        return jsonify({'error': 'We could not find that due.'}), 404
 
     # Dual control: deleting a levy rewrites every member's balance, so a second admin must confirm.
     if _has_co_admins(rep):
         if not due.deletion_requested_by_id:
             due.deletion_requested_by_id = rep.id
             db.session.commit()
-            audit(rep, 'DUE_DELETION_REQUESTED', f"Requested deletion of due '{due.title}'")
-            return jsonify({'message': 'Deletion requested. Another admin must confirm before the due is removed.'}), 202
+            audit(rep, 'DUE_DELETION_REQUESTED', f"Asked for the due \"{due.title}\" to be removed")
+            return jsonify({'message': 'Your request has been recorded. Another executive must agree before the due is removed.'}), 202
         if due.deletion_requested_by_id == rep.id:
-            return jsonify({'error': 'Dual-admin governance: another admin must confirm the deletion you requested.'}), 400
+            return jsonify({'error': 'You asked for this to be removed, so another executive must agree to it.'}), 400
 
     due_title = due.title
     # Detach historical records so receipts survive and FK constraints hold on PostgreSQL.
@@ -1244,37 +1095,37 @@ def delete_due(due_id):
     PaymentIntent.query.filter_by(due_id=due.id).update({'due_id': None})
     db.session.delete(due)
     db.session.commit()
-    audit(rep, 'DUE_DELETED', f"Deleted due '{due_title}'")
-    return jsonify({'message': 'Due deleted successfully!'})
+    audit(rep, 'DUE_DELETED', f"Removed the due \"{due_title}\"")
+    return jsonify({'message': 'The due has been removed.'})
 
 
 @bp.route('/api/admin/dues/cancel-deletion/<int:due_id>', methods=['POST'])
 def cancel_due_deletion(due_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
     due = Due.query.filter_by(id=due_id, ref_code=rep.ref_code).first()
     if not due or not due.deletion_requested_by_id:
-        return jsonify({'error': 'No pending deletion for this due.'}), 404
+        return jsonify({'error': 'Nobody has asked for this due to be removed.'}), 404
     due.deletion_requested_by_id = None
     db.session.commit()
-    audit(rep, 'DUE_DELETION_CANCELLED', f"Kept due '{due.title}' (deletion request withdrawn)")
-    return jsonify({'message': 'Deletion request cancelled; the due stays active.'}), 200
+    audit(rep, 'DUE_DELETION_CANCELLED', f"Kept the due \"{due.title}\" (removal request withdrawn)")
+    return jsonify({'message': 'The request has been withdrawn. The due remains.'}), 200
 
 
 @bp.route('/api/admin/expenses/cancel-deletion/<int:expense_id>', methods=['POST'])
 def cancel_expense_deletion(expense_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
     expense = Expense.query.filter_by(id=expense_id, ref_code=rep.ref_code, status='PENDING_DELETION').first()
     if not expense:
-        return jsonify({'error': 'No pending deletion for this expense.'}), 404
+        return jsonify({'error': 'Nobody has asked for this expense to be removed.'}), 404
     expense.status = 'VERIFIED'
     expense.deletion_requested_by_id = None
     db.session.commit()
-    audit(rep, 'EXPENSE_DELETION_CANCELLED', f"Kept expense '{expense.title}' (deletion request withdrawn)")
-    return jsonify({'message': 'Deletion request cancelled; the expense stays on the statement.'}), 200
+    audit(rep, 'EXPENSE_DELETION_CANCELLED', f"Kept the expense \"{expense.title}\" (removal request withdrawn)")
+    return jsonify({'message': 'The request has been withdrawn. The expense remains.'}), 200
 
 
 @bp.route('/api/admin/toggle-directory-listing', methods=['POST'])
@@ -1282,12 +1133,12 @@ def toggle_directory_listing():
     """Opt the organisation in or out of the member-facing directory (bank details are never listed)."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
     rep.organization.list_in_directory = not bool(rep.organization.list_in_directory)
     db.session.commit()
-    state = 'listed in' if rep.organization.list_in_directory else 'hidden from'
-    audit(rep, 'DIRECTORY_LISTING_TOGGLED', f"Organization {state} the member directory")
-    return jsonify({'message': f'Your organization is now {state} the member directory.',
+    state = 'now listed in' if rep.organization.list_in_directory else 'no longer listed in'
+    audit(rep, 'DIRECTORY_LISTING_TOGGLED', f"{'Listed' if rep.organization.list_in_directory else 'Removed'} the organisation {'in' if rep.organization.list_in_directory else 'from'} the public directory")
+    return jsonify({'message': f'Your organisation is {state} the public directory.',
                     'list_in_directory': rep.organization.list_in_directory}), 200
 
 
@@ -1296,14 +1147,14 @@ def send_due_reminders(due_id):
     """Send automated payment reminders to all active org members who haven't paid this due."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     due = Due.query.filter_by(id=due_id, ref_code=rep.ref_code).first()
     if not due:
-        return jsonify({'error': 'Due record not found'}), 404
+        return jsonify({'error': 'We could not find that due.'}), 404
 
     if not check_rate_limit(f'due_remind_{due.id}', max_requests=3, window_seconds=3600):
-        return jsonify({'error': 'Reminders for this due were sent recently. Please wait before sending again.'}), 429
+        return jsonify({'error': 'Reminders for this due were sent not long ago. Kindly wait a while before sending again.'}), 429
 
     memberships = Membership.query.filter_by(ref_code=rep.ref_code, status='ACTIVE').all()
     paid_map = {}
@@ -1318,38 +1169,16 @@ def send_due_reminders(due_id):
         and paid_map.get(m.member_id, ZERO) + CENT < due.amount
     ]
     if not unpaid_members:
-        return jsonify({'message': 'All applicable members have already paid this due in full!'}), 200
+        return jsonify({'message': 'Everybody has paid this due in full. Nobody is owing.'}), 200
 
     pay_url = url_for('members.member_pay_dues', ref_code=rep.ref_code, _external=True)
-    deadline_str = f"\nDue Date: {due.due_date}" if due.due_date else ""
 
     for member in unpaid_members:
         outstanding = max(ZERO, due.amount - paid_map.get(member.id, ZERO))
-        msg = Message(
-            subject=f"Payment Reminder: {due.title} — {rep.org_name}",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[member.email]
-        )
-        msg.body = f"""Hello {member.full_name},
+        notifications.due_reminder(member, rep.org_name, due, outstanding, pay_url)
 
-This is a friendly reminder from the executive team of {rep.org_name} regarding an outstanding organization levy:
-
-Title: {due.title}
-Amount: ₦{due.amount:,.2f}
-Outstanding Balance: ₦{outstanding:,.2f}{deadline_str}
-Description: {due.description}
-{f'Announcement: {due.message}' if due.message else ''}
-
-You can complete your payment securely and download your official receipt here:
-{pay_url}
-
-Best regards,
-{rep.org_name} Executive Team
-"""
-        send_email_safe(msg)
-
-    audit(rep, 'DUE_REMINDERS_SENT', f"Sent reminders for '{due.title}' to {len(unpaid_members)} member(s)")
-    return jsonify({'message': f'Payment reminders dispatched to {len(unpaid_members)} unpaid member(s)!'}), 200
+    audit(rep, 'DUE_REMINDERS_SENT', f"Sent payment reminders for \"{due.title}\" to {len(unpaid_members)} member" + ("" if len(unpaid_members) == 1 else "s"))
+    return jsonify({'message': f'Reminders have been sent to {len(unpaid_members)} unpaid member{"" if len(unpaid_members) == 1 else "s"}.'}), 200
 
 
 @bp.route('/api/admin/fines/issue', methods=['POST'])
@@ -1357,7 +1186,7 @@ def issue_fines():
     """Issue a fine to one or multiple selected members."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
 
@@ -1369,7 +1198,7 @@ def issue_fines():
     amount = data.get('amount')
 
     if not member_ids or not title or not reason or amount is None:
-        return jsonify({'error': 'Please select members and fill all fine details.'}), 400
+        return jsonify({'error': 'Kindly choose the members and fill in the details of the fine.'}), 400
 
     try:
         amount_val = parse_money(amount)
@@ -1396,11 +1225,11 @@ def issue_fines():
         created_fines.append(fine)
 
     if not created_fines:
-        return jsonify({'error': 'None of the selected members belong to your organization.'}), 400
+        return jsonify({'error': 'None of the members you chose belong to your organisation.'}), 400
 
     db.session.commit()
-    audit(rep, 'FINES_ISSUED', f"Issued fine '{title}' (₦{amount_val:,.2f}) to {len(created_fines)} member(s)")
-    return jsonify({'message': f'Fine issued to {len(created_fines)} member(s) successfully!'}), 201
+    audit(rep, 'FINES_ISSUED', f"Fined {len(created_fines)} member" + ("" if len(created_fines) == 1 else "s") + f" ₦{amount_val:,.2f} for \"{title}\"")
+    return jsonify({'message': f'The fine has been charged to {len(created_fines)} member{"" if len(created_fines) == 1 else "s"}.'}), 201
 
 
 @bp.route('/api/admin/verify-receipt/<receipt_id>', methods=['GET'])
@@ -1408,12 +1237,12 @@ def verify_receipt(receipt_id):
     """Endpoint for admins to track/verify receipt authenticity."""
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     payment = Payment.query.filter_by(receipt_id=receipt_id.strip().upper(), ref_code=rep.ref_code).first()
 
     if not payment:
-        return jsonify({'valid': False, 'message': 'Invalid or unverified receipt ID for your organization.'}), 404
+        return jsonify({'valid': False, 'message': 'We could not find a confirmed payment with that receipt number in your organisation.'}), 404
 
     item_name = get_payment_item_title(payment)
 
@@ -1458,41 +1287,29 @@ def admin_messages_page():
 def reply_to_member():
     rep = get_active_rep()
     if not rep:
-        return jsonify({"success": False, "message": "Unauthorized"}), 401
+        return jsonify({"success": False, "message": "Your session has ended. Kindly sign in again."}), 401
 
     data = request.get_json() or {}
     msg_id = data.get('message_id')
     response_text = (data.get('response') or '').strip()
 
     if not msg_id or not response_text:
-        return jsonify({"success": False, "message": "Missing required fields"}), 400
+        return jsonify({"success": False, "message": "Kindly write a reply before sending."}), 400
 
     msg_obj = db.session.get(SupportMessage, msg_id)
     if not msg_obj or msg_obj.ref_code != rep.ref_code:
-        return jsonify({"success": False, "message": "Message not found in your organization"}), 404
+        return jsonify({"success": False, "message": "We could not find that message."}), 404
 
     msg_obj.status = 'RESOLVED'
     msg_obj.admin_reply = response_text
     msg_obj.resolved_at = utcnow()
     db.session.commit()
 
-    email_msg = Message(
-        subject=f"Response to your inquiry regarding {msg_obj.subject}",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[msg_obj.member_email],
-        body=(
-            f"Hello {msg_obj.member_name},\n\n"
-            f"An administrator from {rep.org_name} has responded to your issue:\n\n"
-            f"\"{response_text}\"\n\n"
-            f"Best regards,\n"
-            f"{rep.org_name} Admin Team"
-        )
-    )
-    send_email_safe(email_msg)
+    notifications.member_reply(msg_obj.member_email, msg_obj.member_name, rep.org_name, msg_obj.subject, response_text, url_for('members.contact_admin_page', _external=True))
 
     return jsonify({
         "success": True,
-        "message": "Response sent and marked resolved."
+        "message": "Your reply has been sent."
     }), 200
 
 
@@ -1500,50 +1317,36 @@ def reply_to_member():
 def transfer_primary():
     current = get_active_rep()
     if not current:
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     if not current.is_primary:
-        return jsonify({"error": "Only the primary admin can transfer ownership"}), 403
+        return jsonify({"error": "Only the main executive can hand over this role."}), 403
 
     data = request.get_json() or {}
     target_id = data.get('admin_id')
     if not target_id:
-        return jsonify({"error": "admin_id is required"}), 400
+        return jsonify({"error": "Kindly choose an executive."}), 400
 
     target = db.session.get(OrgRep, target_id)
     if not target or target.ref_code != current.ref_code:
-        return jsonify({"error": "Target admin not found in this organisation"}), 404
+        return jsonify({"error": "We could not find that executive in your organisation."}), 404
 
     if target.id == current.id:
-        return jsonify({"error": "You are already the primary admin"}), 400
+        return jsonify({"error": "You are already the main executive."}), 400
 
     current.is_primary = False
     target.is_primary = True
     db.session.commit()
-    audit(current, 'PRIMARY_TRANSFERRED', f"Primary admin role transferred to {target.full_name}")
+    audit(current, 'PRIMARY_TRANSFERRED', f"Handed over the role of main executive to {target.full_name}")
 
     for admin, note in (
         (current, "You have stepped down as primary admin"),
         (target, "You are now the primary admin"),
     ):
-        msg = Message(
-            subject=f"Primary admin updated — {current.org_name}",
-            sender=current_app.config['MAIL_DEFAULT_SENDER'],
-            recipients=[admin.email]
-        )
-        msg.body = f"""Hello {admin.full_name},
-
-{note} for {current.org_name} on Clearyx.
-
-New primary: {target.full_name}
-Organisation Reference Code: {current.ref_code}
-
-The Clearyx Team
-"""
-        send_email_safe(msg)
+        notifications.primary_transferred(admin, current.org_name, target.full_name, admin.id == target.id)
 
     return jsonify({
-        "message": f"Primary admin role transferred to {target.full_name}.",
+        "message": f"{target.full_name} is now the main executive.",
         "new_primary_id": target.id,
         "new_primary_name": target.full_name
     }), 200
@@ -1585,7 +1388,7 @@ def admin_elections_page():
 def create_election():
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     data = request.get_json() or {}
     title = (data.get('title') or '').strip()
@@ -1596,13 +1399,13 @@ def create_election():
     ends_at = (data.get('ends_at') or '').strip() or None
 
     if not title:
-        return jsonify({'error': 'Election title is required.'}), 400
+        return jsonify({'error': 'Kindly enter a title for the election.'}), 400
 
     start_dt, end_dt = parse_local_datetime(starts_at), parse_local_datetime(ends_at)
     if (starts_at and not start_dt) or (ends_at and not end_dt):
-        return jsonify({'error': 'Invalid voting window date/time.'}), 400
+        return jsonify({'error': 'Kindly enter valid dates and times for voting.'}), 400
     if start_dt and end_dt and end_dt <= start_dt:
-        return jsonify({'error': 'Voting must end after it starts.'}), 400
+        return jsonify({'error': 'The closing time must be after the opening time.'}), 400
 
     el = Election(
         ref_code=rep.ref_code,
@@ -1616,19 +1419,19 @@ def create_election():
     )
     db.session.add(el)
     db.session.commit()
-    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'ELECTION_CREATED', f"Created election '{title}'")
-    return jsonify({'message': 'Election created! You can now add candidates.'}), 201
+    log_audit(rep.ref_code, rep.full_name, rep.position_held, 'ELECTION_CREATED', f"Opened the election \"{title}\"")
+    return jsonify({'message': 'The election has been created. You can now add candidates.'}), 201
 
 
 @bp.route('/api/admin/elections/<int:election_id>/candidate', methods=['POST'])
 def add_election_candidate(election_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     el = Election.query.filter_by(id=election_id, ref_code=rep.ref_code).first()
     if not el:
-        return jsonify({'error': 'Election not found'}), 404
+        return jsonify({'error': 'We could not find that election.'}), 404
 
     data = request.get_json() or {}
     position = (data.get('position') or '').strip()
@@ -1636,7 +1439,7 @@ def add_election_candidate(election_id):
     manifesto = (data.get('manifesto') or '').strip()
 
     if not position or not full_name:
-        return jsonify({'error': 'Position and candidate name are required.'}), 400
+        return jsonify({'error': 'Kindly enter the office and the candidate’s name.'}), 400
 
     cand = ElectionCandidate(
         election_id=el.id,
@@ -1646,39 +1449,39 @@ def add_election_candidate(election_id):
     )
     db.session.add(cand)
     db.session.commit()
-    audit(rep, 'CANDIDATE_ADDED', f"Added {full_name} for {position} in '{el.title}'")
-    return jsonify({'message': f'Candidate {full_name} added for {position}!'}), 201
+    audit(rep, 'CANDIDATE_ADDED', f"Added {full_name} as a candidate for {position} in \"{el.title}\"")
+    return jsonify({'message': f'{full_name} has been added as a candidate for {position}.'}), 201
 
 
 @bp.route('/api/admin/elections/<int:election_id>/toggle', methods=['POST'])
 def toggle_election_status(election_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     el = Election.query.filter_by(id=election_id, ref_code=rep.ref_code).first()
     if not el:
-        return jsonify({'error': 'Election not found'}), 404
+        return jsonify({'error': 'We could not find that election.'}), 404
 
     el.status = 'CLOSED' if el.status == 'ACTIVE' else 'ACTIVE'
     db.session.commit()
-    audit(rep, 'ELECTION_STATUS_CHANGED', f"Election '{el.title}' marked {el.status}")
-    return jsonify({'message': f'Election marked {el.status}.'}), 200
+    audit(rep, 'ELECTION_STATUS_CHANGED', f"{'Reopened' if el.status == 'ACTIVE' else 'Closed'} voting for \"{el.title}\"")
+    return jsonify({'message': f'Voting is now {"open" if el.status == "ACTIVE" else "closed"}.'}), 200
 
 
 @bp.route('/api/admin/elections/<int:election_id>/delete', methods=['POST'])
 def delete_election(election_id):
     rep = get_active_rep()
     if not rep:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     el = Election.query.filter_by(id=election_id, ref_code=rep.ref_code).first()
     if not el:
-        return jsonify({'error': 'Election not found'}), 404
+        return jsonify({'error': 'We could not find that election.'}), 404
 
     el_title = el.title
     db.session.delete(el)
     db.session.commit()
-    audit(rep, 'ELECTION_DELETED', f"Deleted election '{el_title}' and its votes")
-    return jsonify({'message': 'Election deleted.'}), 200
+    audit(rep, 'ELECTION_DELETED', f"Deleted the election \"{el_title}\" and all its votes")
+    return jsonify({'message': 'The election has been deleted.'}), 200
 

@@ -1,674 +1,393 @@
-{% extends 'base.html' %}
-{% block title %}Manage Dues, Fines & Donations — {{ rep.org_name }}{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <a href="/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition" title="Back to Dashboard">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            </a>
-            <div>
-                <span class="font-extrabold text-white text-lg tracking-tight">{{ rep.org_name }}</span>
-                <span class="ml-2 text-[10px] bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full font-mono border border-slate-700">{{ rep.ref_code }}</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-3 flex-wrap">
-            <a href="/admin/elections" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="vote" class="w-4 h-4 text-indigo-400"></i> Elections
-            </a>
-            <a href="/admin/members" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i> Members
-            </a>
-            <a href="/admin/messages" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i> Messages
-            </a>
-            <a href="/dashboard" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white font-mono transition">
-                Dashboard
-            </a>
-        </div>
-    </nav>
+{% extends 'layouts/admin.html' %}
+{% block title %}Dues & payments, {{ rep.org_name }} | Clearyx{% endblock %}
+{% block active %}dues{% endblock %}
+{% macro tier_options(selected='ALL') %}
+    {% for v, l in [('ALL', 'All active members'), ('Full Member', 'Full members'), ('Student / Associate', 'Students & associates'), ('Fellow / Executive', 'Fellows & executives')] %}
+    <option value="{{ v }}" {{ 'selected' if v == selected }}>{{ l }}</option>
+    {% endfor %}
+{% endmacro %}
+{% block main %}
 
-    <main class="max-w-6xl mx-auto px-6 py-10 space-y-8">
-        <!-- Header -->
-        <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-800 pb-6">
-            <div>
-                <h1 class="text-2xl font-bold text-white tracking-tight">Dues, Fines & Revenue Control</h1>
-                <p class="text-xs text-slate-400 font-mono mt-1">Publish levies, issue fines, verify receipts, and send one-click payment reminders</p>
-            </div>
-        </div>
+<header class="page-head">
+    <div class="space-y-3">
+        <p class="eyebrow">Money in</p>
+        <h1 class="page-title">Dues &amp; payments</h1>
+        <p class="lede max-w-xl">Publish dues and levies, record bank transfers, and see at a glance who has paid and who is owing.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openModal('offlineModal')" class="btn-ghost"><i data-lucide="landmark"></i>Record transfer</button>
+        <button onclick="openModal('fineModal')" class="btn-secondary"><i data-lucide="gavel"></i>Issue fine</button>
+        <button onclick="openModal('createDueModal')" class="btn-primary"><i data-lucide="plus"></i>Publish due</button>
+    </div>
+</header>
 
-        <!-- Receipt Verification Bar -->
-        <div class="bg-slate-900 border border-indigo-500/30 p-6 rounded-2xl shadow-xl space-y-4">
-            <div class="flex items-center gap-2">
-                <i data-lucide="shield-check" class="w-5 h-5 text-indigo-400"></i>
-                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Track / Verify Member Receipt Authenticity</h2>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-3">
-                <input type="text" id="verifyReceiptInput" placeholder="Enter Receipt ID (e.g. CLX-REC-8F3A19)" class="flex-1 px-4 py-2.5 bg-slate-950 text-white rounded-xl border border-slate-800 text-xs font-mono focus:outline-none focus:border-indigo-500">
-                <button onclick="verifyReceipt()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition shadow-lg">Verify Receipt</button>
-            </div>
-            <div id="receiptResult" class="hidden p-4 rounded-xl text-xs font-mono"></div>
+{# Receipt check #}
+<section class="card card-pad mb-8">
+    <div class="flex flex-col md:flex-row md:items-center gap-4">
+        <div class="md:w-64 shrink-0">
+            <p class="font-serif text-[20px] leading-tight">Check a receipt</p>
+            <p class="text-[13px] muted mt-1">Confirm that a receipt was issued by your organisation.</p>
         </div>
+        <div class="flex flex-1 gap-2">
+            <input type="text" id="verifyReceiptInput" class="input ref" placeholder="CLX-REC-8F3A19C2" onkeydown="if(event.key==='Enter') verifyReceipt()">
+            <button onclick="verifyReceipt()" class="btn-primary">Check</button>
+        </div>
+    </div>
+    <div id="receiptResult" class="hidden"></div>
+</section>
 
-        <!-- Members Summary & Breakdown Section -->
-        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h2 class="text-base font-bold text-white">Organization Members Financial Overview</h2>
-                    <p class="text-slate-400 text-xs mt-0.5">Click any member row to inspect their itemized paid (dues, fines & donations) and owed breakdown.</p>
+{# Published dues #}
+<section class="mb-12">
+    <div class="flex items-baseline justify-between mb-4">
+        <h2 class="title">Published dues</h2>
+        <span class="text-[14px] muted">{{ dues|length|plural('due') }}</span>
+    </div>
+    {% if dues %}
+    <div class="grid md:grid-cols-2 gap-5">
+        {% for due in dues %}
+        <article class="card flex flex-col" id="due-item-{{ due.id }}">
+            <div class="p-6 space-y-4 flex-1">
+                <div class="flex items-start justify-between gap-4">
+                    <h3 class="font-serif text-[22px] leading-tight">{{ due.title }}</h3>
+                    <p class="figure text-[24px] whitespace-nowrap">{{ due.amount|naira }}</p>
                 </div>
-                <span class="text-xs bg-slate-950 text-emerald-400 border border-slate-800 px-3 py-1 rounded-full font-mono font-semibold">Total Members: {{ members|length if members else 0 }}</span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-3 pt-1">
-                <div class="relative flex-1">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="memberSearchInput" onkeyup="filterMembers()" placeholder="Search members by name, email, or phone..." class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                <p class="text-[14px] text-ink-600 leading-relaxed">{{ due.description }}</p>
+                <div class="flex flex-wrap gap-1.5">
+                    {% if due.due_date %}<span class="badge-neutral badge-plain"><i data-lucide="calendar" class="w-3 h-3"></i>Pay on or before {{ due.due_date|long_date }}</span>{% endif %}
+                    {% if due.target_tier and due.target_tier != 'ALL' %}<span class="badge-neutral badge-plain">{{ due.target_tier }} only</span>{% endif %}
+                    {% if due.allow_installments %}<span class="badge-success badge-plain">Can be paid in parts, from {{ due.min_installment_pct or 50 }}%</span>{% endif %}
+                    {% if due.auto_fine_amount and (due.auto_fine_amount|float) > 0 %}<span class="badge-warning badge-plain">Late fee {{ due.auto_fine_amount|naira }}</span>{% endif %}
+                    {% if due.deletion_requested_by_id %}<span class="badge-danger" title="Requested by {{ due.deletion_requested_by.full_name if due.deletion_requested_by else 'an executive' }}">Removal requested</span>{% endif %}
                 </div>
-                <div class="flex items-center gap-1.5 text-[11px] font-mono">
-                    <button type="button" onclick="sortMemberRows('owed')" class="px-3 py-2 bg-slate-950 hover:bg-slate-800 text-rose-300 border border-slate-800 rounded-xl transition">Sort: Owed ↓</button>
-                    <button type="button" onclick="sortMemberRows('paid')" class="px-3 py-2 bg-slate-950 hover:bg-slate-800 text-emerald-300 border border-slate-800 rounded-xl transition">Sort: Paid ↓</button>
-                    <button type="button" onclick="sortMemberRows('name')" class="px-3 py-2 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl transition">Name A–Z</button>
-                </div>
+                {% if due.message %}<p class="text-[14px] font-serif italic text-ink-600 border-l-2 border-accent-200 pl-3">{{ due.message }}</p>{% endif %}
             </div>
-            <div class="flex justify-end">
-                <a href="/admin/export/members-standing.csv" class="text-[11px] font-mono text-emerald-400 hover:underline">⬇ Export Members Standing CSV</a>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs font-mono">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
-                            <th class="p-3">Member & Tier</th>
-                            <th class="p-3">Email / Phone</th>
-                            <th class="p-3 text-right">Total Paid (₦)</th>
-                            <th class="p-3 text-right">Total Owed (₦)</th>
-                            <th class="p-3 text-center">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="membersTableBody" class="divide-y divide-slate-800/60">
-                        {% if members %}
-                            {% for member in members %}
-                                {# Calculate Paid & Unpaid Dues (supporting partial installments & tier filtering) #}
-                                {% set m_paid_dues = namespace(total=0.0, items=[]) %}
-                                {% set m_unpaid_dues = namespace(total=0.0, items=[]) %}
-                                {% set m_tier = (member.member_tier or 'Full Member') %}
-                                {% for due in dues %}
-                                    {% set t_tier = (due.target_tier or 'ALL') %}
-                                    {% if t_tier == 'ALL' or (t_tier | lower) == (m_tier | lower) %}
-                                        {% set paid_amt = (member.due_paid_amounts.get(due.id, 0) | float) %}
-                                        {% set rem_amt = ((due.amount | float) - paid_amt) %}
-                                        {% if paid_amt > 0 %}
-                                            {% set m_paid_dues.total = m_paid_dues.total + paid_amt %}
-                                            {% set _ = m_paid_dues.items.append({'title': due.title ~ (' (Partial)' if rem_amt > 0.01 else ''), 'amount': paid_amt, 'type': 'Due'}) %}
-                                        {% endif %}
-                                        {% if rem_amt > 0.01 %}
-                                            {% set m_unpaid_dues.total = m_unpaid_dues.total + rem_amt %}
-                                            {% set _ = m_unpaid_dues.items.append({'title': due.title ~ (' (Remaining Balance)' if paid_amt > 0 else ''), 'amount': rem_amt, 'type': 'Due'}) %}
-                                        {% endif %}
-                                    {% endif %}
-                                {% endfor %}
-
-                                {# Calculate Paid Fines #}
-                                {% set m_paid_fines = namespace(total=0.0, items=[]) %}
-                                {% if fines %}
-                                    {% for fine in fines %}
-                                        {% if fine.member_id == member.id and fine.status == 'PAID' %}
-                                            {% set m_paid_fines.total = m_paid_fines.total + (fine.amount | float) %}
-                                            {% set _ = m_paid_fines.items.append({'title': fine.title, 'amount': (fine.amount | float), 'type': 'Fine'}) %}
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-
-                                {# Calculate Freewill Donations #}
-                                {% set m_donations = namespace(total=0.0, items=[]) %}
-                                {% if donations %}
-                                    {% for donation in donations %}
-                                        {% if donation.member_id == member.id %}
-                                            {% set m_donations.total = m_donations.total + (donation.amount | float) %}
-                                            {% set _ = m_donations.items.append({'title': 'Freewill Donation' ~ (' - ' ~ donation.note if donation.note else ''), 'amount': (donation.amount | float), 'type': 'Donation'}) %}
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-
-                                {# Calculate Unpaid Fines #}
-                                {% set m_unpaid_fines = namespace(total=0.0, items=[]) %}
-                                {% if fines %}
-                                    {% for fine in fines %}
-                                        {% if fine.member_id == member.id and fine.status != 'PAID' %}
-                                            {% set m_unpaid_fines.total = m_unpaid_fines.total + (fine.amount | float) %}
-                                            {% set _ = m_unpaid_fines.items.append({'title': fine.title, 'amount': (fine.amount | float), 'type': 'Fine'}) %}
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-
-                                {% set member_total_paid = m_paid_dues.total + m_paid_fines.total + m_donations.total %}
-                                {% set member_total_owed = m_unpaid_dues.total + m_unpaid_fines.total %}
-                                {% set member_paid_items = m_paid_dues.items + m_paid_fines.items + m_donations.items %}
-                                {% set member_owed_items = m_unpaid_dues.items + m_unpaid_fines.items %}
-
-                                <tr class="member-row hover:bg-slate-800/40 cursor-pointer transition"
-                                    data-name="{{ (member.full_name or '') | lower }}"
-                                    data-paid="{{ member_total_paid }}"
-                                    data-owed="{{ member_total_owed }}"
-                                    onclick='openMemberModal({{ {
-                                        "name": member.full_name or "N/A",
-                                        "email": member.email or "N/A",
-                                        "phone": member.phone_number or "N/A",
-                                        "tier": m_tier,
-                                        "reg": "ID #" ~ member.id,
-                                        "paid_total": member_total_paid,
-                                        "owed_total": member_total_owed,
-                                        "paid_items": member_paid_items,
-                                        "owed_items": member_owed_items
-                                    }|tojson }})'>
-                                    <td class="p-3 font-semibold text-white font-sans">
-                                        <span class="member-name">{{ member.full_name or 'Member #' ~ member.id }}</span>
-                                        <span class="ml-1.5 text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full">{{ m_tier }}</span>
-                                    </td>
-                                    <td class="p-3 text-slate-400">
-                                        <div class="member-email">{{ member.email or 'N/A' }}</div>
-                                        <div class="text-slate-500 member-reg">{{ member.phone_number or '' }}</div>
-                                    </td>
-                                    <td class="p-3 text-right font-bold text-emerald-400">₦{{ "{:,.2f}".format(member_total_paid) }}</td>
-                                    <td class="p-3 text-right font-bold text-rose-400">₦{{ "{:,.2f}".format(member_total_owed) }}</td>
-                                    <td class="p-3 text-center">
-                                        <button class="px-3 py-1 bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 rounded-lg text-[11px] font-semibold">View Breakdown</button>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            <tr id="noResultsRow" class="hidden">
-                                <td colspan="5" class="p-6 text-center text-slate-500">No matching members found.</td>
-                            </tr>
-                        {% else %}
-                            <tr>
-                                <td colspan="5" class="p-6 text-center text-slate-500">No members registered in this organization.</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Freewill Donations Log & Automated Acknowledgement Section -->
-        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h2 class="text-base font-bold text-white flex items-center gap-2">
-                        <i data-lucide="gift" class="w-4 h-4 text-purple-400"></i> Member Freewill Donations
-                    </h2>
-                    <p class="text-slate-400 text-xs mt-0.5">Review donations, custom notes, and send automated email acknowledgements.</p>
-                </div>
-                {% set total_donation_revenue = namespace(amount=0.0) %}
-                {% if donations %}
-                    {% for d in donations %}
-                        {% set total_donation_revenue.amount = total_donation_revenue.amount + (d.amount | float) %}
-                    {% endfor %}
+            <div class="flex flex-wrap items-center gap-1.5 px-6 py-3 border-t border-line bg-paper-50 rounded-b-lg">
+                <button onclick='sendDueReminder({{ due.id }}, {{ due.title|tojson }})' class="btn-ghost btn-sm"><i data-lucide="bell"></i>Remind those owing</button>
+                {% if due.auto_fine_amount and (due.auto_fine_amount|float) > 0 %}
+                <button onclick='applyLateFines({{ due.id }}, {{ due.title|tojson }})' class="btn-ghost btn-sm"><i data-lucide="zap"></i>Charge late fee</button>
                 {% endif %}
-                <div class="bg-purple-500/10 border border-purple-500/30 px-4 py-2 rounded-xl">
-                    <span class="text-[10px] font-bold uppercase font-mono text-purple-300">Donation Revenue</span>
-                    <p class="text-lg font-extrabold font-mono text-purple-400">₦{{ "{:,.2f}".format(total_donation_revenue.amount) }}</p>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs font-mono">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
-                            <th class="p-3">Donor</th>
-                            <th class="p-3">Email</th>
-                            <th class="p-3">Note / Purpose</th>
-                            <th class="p-3 text-right">Amount (₦)</th>
-                            <th class="p-3 text-center">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% if donations %}
-                            {% for donation in donations %}
-                            <tr class="hover:bg-slate-800/30">
-                                <td class="p-3 font-semibold text-white font-sans">{{ donation.member_name or (donation.member.full_name if donation.member else 'Anonymous') }}</td>
-                                <td class="p-3 text-slate-400">{{ donation.member_email or (donation.member.email if donation.member else 'N/A') }}</td>
-                                <td class="p-3 text-slate-300 italic font-sans">{{ donation.note or 'No note provided' }}</td>
-                                <td class="p-3 text-right font-bold text-emerald-400">₦{{ "{:,.2f}".format(donation.amount | float) }}</td>
-                                <td class="p-3 text-center">
-                                    <button onclick='sendDonationThankYou({{ donation.id }}, {{ (donation.member_email or (donation.member.email if donation.member else ""))|tojson }}, {{ donation.amount | float }})' 
-                                            class="px-3 py-1 bg-purple-500/15 text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 rounded-lg text-[11px] font-semibold">
-                                        {{ '✓ Resend Thank You' if donation.acknowledged else 'Send Thank You' }}
-                                    </button>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="5" class="p-6 text-center text-slate-500">No freewill donations recorded yet.</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Grid Layout: Create Dues & Issue Fines -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <!-- Create Dues Form -->
-            <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-                <h2 class="text-base font-bold text-white flex items-center gap-2">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i> Create New Due / Levy
-                </h2>
-                <form id="createDueForm" onsubmit="handleCreateDue(event)" class="space-y-3 text-xs">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Due Title</label>
-                        <input type="text" id="dueTitle" required placeholder="e.g. 2026 Annual Practicing Levy" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Description</label>
-                        <textarea id="dueDescription" required rows="2" placeholder="Mandatory annual levy for all active members..." class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500"></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Optional Announcement Message</label>
-                        <textarea id="dueMessage" rows="2" placeholder="e.g. Early payment requested before end of month." class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500"></textarea>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Amount (₦)</label>
-                            <input type="number" step="0.01" min="1" id="dueAmount" required placeholder="15000" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Due Date (Optional)</label>
-                            <input type="date" id="dueDate" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-emerald-500">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Target Member Tier</label>
-                            <select id="dueTargetTier" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500">
-                                <option value="ALL">All Active Members</option>
-                                <option value="Full Member">Full Member Only</option>
-                                <option value="Student / Associate">Student / Associate Only</option>
-                                <option value="Fellow / Executive">Fellow / Executive Only</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Late Auto-Fine Penalty (₦)</label>
-                            <input type="number" step="0.01" min="0" id="dueAutoFine" value="0" placeholder="0 (Optional)" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-emerald-500">
-                        </div>
-                    </div>
-                    <div class="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" id="dueAllowInstallments" class="rounded accent-emerald-500">
-                            <span class="text-slate-300 font-semibold">Allow Partial Installments</span>
-                        </label>
-                        <div class="flex items-center gap-1.5 font-mono">
-                            <span class="text-[10px] text-slate-400">Min %:</span>
-                            <select id="dueMinInstallmentPct" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs">
-                                <option value="25">25%</option>
-                                <option value="50" selected>50%</option>
-                                <option value="75">75%</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" id="submitDueBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition shadow-lg">Publish Due</button>
-                </form>
-            </div>
-
-            <!-- Issue Fines Form -->
-            <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-                <h2 class="text-base font-bold text-white flex items-center gap-2">
-                    <i data-lucide="gavel" class="w-4 h-4 text-rose-400"></i> Issue Fine to Member(s)
-                </h2>
-                <form id="issueFineForm" onsubmit="handleIssueFine(event)" class="space-y-3 text-xs">
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-[11px] font-bold uppercase text-slate-300 font-mono">Select Member(s)</label>
-                            <div class="space-x-2 text-[10px] font-mono">
-                                <button type="button" onclick="toggleAllFineMembers(true)" class="text-emerald-400 hover:underline">Select All</button>
-                                <button type="button" onclick="toggleAllFineMembers(false)" class="text-slate-400 hover:text-white">Clear</button>
-                            </div>
-                        </div>
-                        <input type="text" id="fineMemberSearch" oninput="filterFineCheckboxes()" placeholder="Filter members to fine..." class="w-full mb-1.5 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-[11px] focus:outline-none focus:border-rose-500">
-                        <div id="fineMembersChecklist" class="w-full p-2.5 bg-slate-950 border border-slate-800 rounded-xl h-28 overflow-y-auto space-y-1.5">
-                            {% for member in members %}
-                            <label class="fine-member-item flex items-center gap-2 text-slate-200 cursor-pointer hover:bg-slate-900 px-2 py-1 rounded">
-                                <input type="checkbox" name="fine_member_cb" value="{{ member.id }}" class="rounded accent-rose-500">
-                                <span class="truncate">{{ member.full_name }} <span class="text-slate-500 font-mono text-[10px]">({{ member.email }})</span></span>
-                            </label>
-                            {% else %}
-                            <p class="text-slate-500 text-[11px] font-mono">No active members yet.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Fine Title</label>
-                        <input type="text" id="fineTitle" placeholder="Late Meeting Penalty" required class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-rose-500">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Reason</label>
-                        <textarea id="fineReason" required rows="2" placeholder="Absent without prior written notice..." class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-rose-500"></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Fine Amount (₦)</label>
-                        <input type="number" step="0.01" min="1" id="fineAmount" required placeholder="5000" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-rose-500">
-                    </div>
-                    <button type="submit" id="submitFineBtn" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl transition shadow-lg">Issue Fine</button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Published Dues List -->
-        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-            <h2 class="text-base font-bold text-white">Published Organization Dues</h2>
-            <div class="divide-y divide-slate-800/60">
-                {% for due in dues %}
-                <div class="py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4" id="due-item-{{ due.id }}">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <h3 class="font-bold text-sm text-white">{{ due.title }}</h3>
-                            <span class="text-emerald-400 font-mono font-bold text-sm">₦{{ "{:,.2f}".format(due.amount | float) }}</span>
-                            {% if due.due_date %}
-                            <span class="text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full">Due: {{ due.due_date }}</span>
-                            {% endif %}
-                            {% if due.target_tier and due.target_tier != 'ALL' %}
-                            <span class="text-[10px] font-mono bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">Tier: {{ due.target_tier }}</span>
-                            {% endif %}
-                            {% if due.allow_installments %}
-                            <span class="text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">Installments (Min {{ due.min_installment_pct or 50 }}%)</span>
-                            {% endif %}
-                            {% if due.auto_fine_amount and (due.auto_fine_amount | float) > 0 %}
-                            <span class="text-[10px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full">Late Penalty: ₦{{ "{:,.0f}".format(due.auto_fine_amount | float) }}</span>
-                            {% endif %}
-                        </div>
-                        <p class="text-slate-400 text-xs">{{ due.description }}</p>
-                        {% if due.message %}
-                            <p class="text-amber-300 bg-amber-500/10 px-3 py-1 rounded-lg text-xs mt-1 border border-amber-500/20 inline-block">📢 {{ due.message }}</p>
-                        {% endif %}
-                    </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        {% if due.auto_fine_amount and (due.auto_fine_amount | float) > 0 %}
-                        <button onclick="applyLateFines({{ due.id }}, {{ due.title|tojson }})" class="px-3 py-1.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold rounded-xl transition" title="Issue late penalty fine to all unpaid members">
-                            ⚡ Apply Late Fine
-                        </button>
-                        {% endif %}
-                        <button onclick="sendDueReminder({{ due.id }}, {{ due.title|tojson }})" class="px-3 py-1.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-semibold rounded-xl transition">
-                            🔔 Remind Unpaid
-                        </button>
-                        <button onclick='openEditDueModal({{ due.id }}, {{ due.title|tojson }}, {{ due.description|tojson }}, {{ (due.message or "")|tojson }}, {{ (due.due_date or "")|tojson }}, {{ due.amount | float }}, {{ (due.allow_installments or false)|tojson }}, {{ due.min_installment_pct or 50 }}, {{ (due.target_tier or "ALL")|tojson }}, {{ (due.auto_fine_amount or 0.0) | float }})' class="px-3 py-1.5 bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 text-xs font-semibold rounded-xl transition">
-                            Edit
-                        </button>
-                        {% if due.deletion_requested_by_id %}
-                            <span class="text-[10px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2 py-1 rounded-full" title="Requested by {{ due.deletion_requested_by.full_name if due.deletion_requested_by else 'an admin' }}">Deletion Pending</span>
-                            {% if due.deletion_requested_by_id != rep.id %}
-                            <button onclick="deleteDue({{ due.id }}, true)" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl transition">Confirm Delete</button>
-                            {% endif %}
-                            <button onclick="cancelDueDeletion({{ due.id }})" class="px-3 py-1.5 bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 text-xs font-semibold rounded-xl transition">Keep</button>
-                        {% else %}
-                        <button onclick="deleteDue({{ due.id }})" class="px-3 py-1.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold rounded-xl transition">
-                            Delete
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
+                <span class="flex-1"></span>
+                <button onclick='openEditDueModal({{ due.id }}, {{ due.title|tojson }}, {{ due.description|tojson }}, {{ (due.message or "")|tojson }}, {{ (due.due_date or "")|tojson }}, {{ due.amount|float }}, {{ (due.allow_installments or false)|tojson }}, {{ due.min_installment_pct or 50 }}, {{ (due.target_tier or "ALL")|tojson }}, {{ (due.auto_fine_amount or 0)|float }})' class="btn-icon" title="Edit due"><i data-lucide="pencil"></i></button>
+                {% if due.deletion_requested_by_id %}
+                    {% if due.deletion_requested_by_id != rep.id %}<button onclick="deleteDue({{ due.id }}, true)" class="btn-danger btn-sm">Confirm removal</button>{% endif %}
+                    <button onclick="cancelDueDeletion({{ due.id }})" class="btn-ghost btn-sm">Keep</button>
                 {% else %}
-                <p class="text-slate-500 text-xs font-mono py-4">No dues published yet.</p>
-                {% endfor %}
+                <button onclick="deleteDue({{ due.id }}, false, {{ 'true' if co_admin_count > 1 else 'false' }})" class="btn-icon" title="Remove due"><i data-lucide="trash-2"></i></button>
+                {% endif %}
             </div>
-        </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty"><i data-lucide="scroll-text"></i><strong>No dues yet</strong><p>Once you publish a due or levy, members can pay it straight away.</p>
+        <button onclick="openModal('createDueModal')" class="btn-primary mt-3"><i data-lucide="plus"></i>Publish due</button></div>
+    {% endif %}
+</section>
 
-        <!-- Issued Fines List -->
-        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-4">
-            <h2 class="text-base font-bold text-white">Issued Member Fines</h2>
-            <div class="divide-y divide-slate-800/60">
-                {% if fines %}
-                    {% for fine in fines %}
-                    <div class="py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div class="space-y-2 flex-1">
+{# Member standing #}
+<section class="card overflow-hidden mb-12">
+    <div class="card-head">
+        <div>
+            <h2 class="card-title">Members’ accounts</h2>
+            <p class="text-[14px] muted mt-1">Click on a member to see what they have paid and what they owe, or to remind them on WhatsApp.</p>
+        </div>
+        <a href="/admin/export/members-standing.csv" class="btn-secondary btn-sm"><i data-lucide="download"></i>CSV</a>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-3 px-6 sm:px-7 py-4 border-b border-line bg-paper-50">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="memberSearchInput" onkeyup="filterMembers()" class="input pl-10 h-10" placeholder="Search by name, email or phone">
+        </div>
+        <div class="inline-flex rounded bg-paper-200 p-1 text-[13px] self-start">
+            <button type="button" onclick="sortMemberRows('owed')" class="px-3 h-8 rounded-[4px] hover:bg-white">Owing most</button>
+            <button type="button" onclick="sortMemberRows('paid')" class="px-3 h-8 rounded-[4px] hover:bg-white">Most paid</button>
+            <button type="button" onclick="sortMemberRows('name')" class="px-3 h-8 rounded-[4px] hover:bg-white">A–Z</button>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Member</th><th>Contact</th><th class="text-right">Paid</th><th class="text-right">Owed</th><th></th></tr></thead>
+            <tbody id="membersTableBody">
+            {% if members %}
+                {% for member in members %}
+                    {% set m_paid_dues = namespace(total=0.0, items=[]) %}
+                    {% set m_unpaid_dues = namespace(total=0.0, items=[]) %}
+                    {% set m_tier = (member.member_tier or 'Full Member') %}
+                    {% for due in dues %}
+                        {% set t_tier = (due.target_tier or 'ALL') %}
+                        {% if t_tier == 'ALL' or (t_tier|lower) == (m_tier|lower) %}
+                            {% set paid_amt = (member.due_paid_amounts.get(due.id, 0)|float) %}
+                            {% set rem_amt = ((due.amount|float) - paid_amt) %}
+                            {% if paid_amt > 0 %}
+                                {% set m_paid_dues.total = m_paid_dues.total + paid_amt %}
+                                {% set _ = m_paid_dues.items.append({'title': due.title ~ (' (partial)' if rem_amt > 0.01 else ''), 'amount': paid_amt, 'type': 'Due'}) %}
+                            {% endif %}
+                            {% if rem_amt > 0.01 %}
+                                {% set m_unpaid_dues.total = m_unpaid_dues.total + rem_amt %}
+                                {% set _ = m_unpaid_dues.items.append({'title': due.title ~ (' (balance)' if paid_amt > 0 else ''), 'amount': rem_amt, 'type': 'Due'}) %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    {% set m_paid_fines = namespace(total=0.0, items=[]) %}
+                    {% set m_unpaid_fines = namespace(total=0.0, items=[]) %}
+                    {% for fine in fines if fine.member_id == member.id %}
+                        {% if fine.status == 'PAID' %}
+                            {% set m_paid_fines.total = m_paid_fines.total + (fine.amount|float) %}
+                            {% set _ = m_paid_fines.items.append({'title': fine.title, 'amount': (fine.amount|float), 'type': 'Fine'}) %}
+                        {% else %}
+                            {% set m_unpaid_fines.total = m_unpaid_fines.total + (fine.amount|float) %}
+                            {% set _ = m_unpaid_fines.items.append({'title': fine.title, 'amount': (fine.amount|float), 'type': 'Fine'}) %}
+                        {% endif %}
+                    {% endfor %}
+                    {% set m_donations = namespace(total=0.0, items=[]) %}
+                    {% for donation in donations if donation.member_id == member.id %}
+                        {% set m_donations.total = m_donations.total + (donation.amount|float) %}
+                        {% set _ = m_donations.items.append({'title': 'Donation' ~ (' — ' ~ donation.note if donation.note else ''), 'amount': (donation.amount|float), 'type': 'Donation'}) %}
+                    {% endfor %}
+                    {% set member_total_paid = m_paid_dues.total + m_paid_fines.total + m_donations.total %}
+                    {% set member_total_owed = m_unpaid_dues.total + m_unpaid_fines.total %}
+                    <tr class="member-row cursor-pointer"
+                        data-name="{{ (member.full_name or '')|lower }}" data-paid="{{ member_total_paid }}" data-owed="{{ member_total_owed }}"
+                        onclick='openMemberModal({{ {"name": member.full_name or "N/A", "email": member.email or "N/A", "phone": member.phone_number or "N/A", "tier": m_tier, "paid_total": member_total_paid, "owed_total": member_total_owed, "paid_items": m_paid_dues.items + m_paid_fines.items + m_donations.items, "owed_items": m_unpaid_dues.items + m_unpaid_fines.items}|tojson }})'>
+                        <td>
                             <div class="flex items-center gap-3">
-                                <h3 class="font-bold text-sm text-white">{{ fine.title }} — <span class="text-rose-400 font-mono">₦{{ "{:,.2f}".format(fine.amount | float) }}</span></h3>
-                                {% if fine.status == 'PAID' %}
-                                    <span class="px-2.5 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-semibold rounded-full">PAID</span>
-                                {% else %}
-                                    <span class="px-2.5 py-0.5 bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-mono font-semibold rounded-full">UNPAID</span>
-                                {% endif %}
+                                {% if member.picture_filename %}<img src="/media/{{ member.picture_filename }}" alt="" class="w-9 h-9 rounded-full object-cover border border-line">
+                                {% else %}<span class="w-9 h-9 rounded-full bg-paper-200 flex items-center justify-center font-serif">{{ member.full_name[:1] }}</span>{% endif %}
+                                <div><p class="font-medium member-name">{{ member.full_name or 'Member #' ~ member.id }}</p><p class="text-[13px] muted">{{ m_tier }}</p></div>
                             </div>
-
-                            {% if fine.member %}
-                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1 font-mono">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-400">
-                                    <p><strong class="text-slate-300">Member:</strong> {{ fine.member.full_name or 'N/A' }}</p>
-                                    <p><strong class="text-slate-300">Email:</strong> {{ fine.member.email or 'N/A' }}</p>
-                                    <p><strong class="text-slate-300">Phone:</strong> {{ fine.member.phone_number or 'N/A' }}</p>
-                                    <p><strong class="text-slate-300">ID:</strong> #{{ fine.member.id }}</p>
-                                </div>
-                            </div>
-                            {% else %}
-                            <p class="text-slate-500 text-xs font-mono"><strong>Member ID:</strong> #{{ fine.member_id }}</p>
-                            {% endif %}
-
-                            <p class="text-slate-400 text-xs"><strong>Reason:</strong> {{ fine.reason }}</p>
-                            {% if fine.created_at %}
-                            <p class="text-slate-500 text-[11px] font-mono">Issued: {{ fine.created_at.strftime('%Y-%m-%d %H:%M') if fine.created_at.strftime else fine.created_at }}</p>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <p class="text-slate-500 text-xs font-mono py-4">No fines issued yet.</p>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Offline / Direct Bank Transfer Reconciliation (Dual-Admin Approval) -->
-        <div class="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-800 space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <div>
-                    <h2 class="text-base font-bold text-white flex items-center gap-2">
-                        <i data-lucide="landmark" class="w-4 h-4 text-emerald-400"></i> Offline Bank-Transfer Reconciliation
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Record direct bank transfers with proof; once approved by a co-admin, an official <span class="font-mono text-emerald-400">CLX-REC-…</span> receipt is issued.</p>
-                </div>
-            </div>
-
-            <form onsubmit="submitOfflinePayment(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs items-end" enctype="multipart/form-data">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Member</label>
-                    <select id="off_member_id" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
-                        <option value="" disabled selected>Select member</option>
-                        {% for m in members %}
-                        <option value="{{ m.id }}">{{ m.full_name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Due or Fine Item</label>
-                    <select id="off_item_key" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
-                        <option value="" disabled selected>Select item</option>
-                        {% for d in dues %}
-                        <option value="due:{{ d.id }}">Due: {{ d.title }} (₦{{ "{:,.0f}".format(d.amount | float) }})</option>
-                        {% endfor %}
-                        {% for f in fines if f.status != 'PAID' %}
-                        <option value="fine:{{ f.id }}">Fine: {{ f.title }} — #{{ f.member_id }} (₦{{ "{:,.0f}".format(f.amount | float) }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Amount Transferred (₦)</label>
-                    <input type="number" step="0.01" min="1" id="off_amount" required placeholder="15000" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Bank Session ID / Teller Ref</label>
-                    <input type="text" id="off_bank_ref" required placeholder="NIP-00019283..." class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
-                </div>
-                <div class="flex gap-2">
-                    <input type="file" id="off_proof" accept=".png,.jpg,.jpeg,.pdf" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-[10px] text-slate-400">
-                    <button type="submit" id="off_submit_btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shrink-0">Log</button>
-                </div>
-            </form>
-
-            {% if offline_requests is defined and offline_requests %}
-            <div class="overflow-x-auto pt-2">
-                <table class="w-full text-left text-xs font-mono">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
-                            <th class="p-2.5">Member</th>
-                            <th class="p-2.5">Item & Bank Ref</th>
-                            <th class="p-2.5">Amount</th>
-                            <th class="p-2.5">Proof</th>
-                            <th class="p-2.5">Status</th>
-                            <th class="p-2.5 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% for oreq in offline_requests %}
-                        <tr>
-                            <td class="p-2.5 font-sans font-bold text-white">{{ oreq.member.full_name if oreq.member else 'Member #' ~ oreq.member_id }}</td>
-                            <td class="p-2.5 text-slate-300">
-                                <div>{{ ('Due: ' ~ oreq.due.title) if oreq.due else (('Fine: ' ~ oreq.fine.title) if oreq.fine else 'Org Payment') }}</div>
-                                <div class="text-[10px] text-slate-500">Ref: {{ oreq.bank_ref }} · Logged by {{ oreq.recorded_by.full_name if oreq.recorded_by else 'Admin' }}</div>
-                            </td>
-                            <td class="p-2.5 text-emerald-400 font-bold">₦{{ "{:,.2f}".format(oreq.amount) }}</td>
-                            <td class="p-2.5">
-                                {% if oreq.proof_filename %}
-                                <a href="/uploads/proof/{{ oreq.proof_filename }}" target="_blank" class="text-emerald-400 underline">Proof</a>
-                                {% else %}—{% endif %}
-                            </td>
-                            <td class="p-2.5">
-                                {% if oreq.status == 'APPROVED' %}
-                                <span class="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-[10px]">APPROVED ({{ oreq.receipt_id }})</span>
-                                {% elif oreq.status == 'REJECTED' %}
-                                <span class="px-2 py-0.5 bg-rose-500/15 text-rose-400 border border-rose-500/30 rounded-full text-[10px]">REJECTED</span>
-                                {% else %}
-                                <span class="px-2 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full text-[10px]">PENDING CO-ADMIN</span>
-                                {% endif %}
-                            </td>
-                            <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
-                                {% if oreq.status == 'PENDING' %}
-                                    {% if (co_admin_count is defined and co_admin_count <= 1) or oreq.recorded_by_id != rep.id %}
-                                    <button onclick="approveOfflinePayment({{ oreq.id }})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold">Approve & Issue Receipt</button>
-                                    {% endif %}
-                                    <button onclick="rejectOfflinePayment({{ oreq.id }})" class="px-2.5 py-1 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded-lg text-[10px] font-bold">Decline</button>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                        </td>
+                        <td><p class="member-email text-[14px]">{{ member.email or '—' }}</p><p class="member-reg text-[13px] muted num">{{ member.phone_number or '' }}</p></td>
+                        <td class="amount text-accent-600">{{ member_total_paid|naira }}</td>
+                        <td class="amount {{ 'text-brick-600 font-medium' if member_total_owed > 0.01 else 'muted' }}">{{ member_total_owed|naira }}</td>
+                        <td class="text-right"><i data-lucide="chevron-right" class="w-4 h-4 text-ink-400 inline"></i></td>
+                    </tr>
+                {% endfor %}
+                <tr id="noResultsRow" class="hidden"><td colspan="5" class="text-center muted py-10">No members match that search.</td></tr>
+            {% else %}
+                <tr><td colspan="5"><div class="empty"><i data-lucide="users"></i><strong>No members yet</strong><p>Share your reference code so members can join.</p></div></td></tr>
             {% endif %}
-        </div>
-    </main>
+            </tbody>
+        </table>
+    </div>
+</section>
 
-    <!-- Edit Due Modal -->
-    <div id="editDueModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-800 space-y-4 relative">
-            <button onclick="closeEditDueModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-base font-bold text-white">Edit Organization Due</h3>
-            <form onsubmit="submitEditDue(event)" class="space-y-3 text-xs">
-                <input type="hidden" id="editDueId">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Due Title</label>
-                    <input type="text" id="editDueTitle" required class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
+{# Bank transfers #}
+<section class="card overflow-hidden mb-12">
+    <div class="card-head">
+        <div>
+            <h2 class="card-title">Bank transfers</h2>
+            <p class="text-[14px] muted mt-1">Payments made straight into the bank account. Another executive must confirm each one before a receipt is issued.</p>
+        </div>
+        <button onclick="openModal('offlineModal')" class="btn-secondary btn-sm"><i data-lucide="plus"></i>Record transfer</button>
+    </div>
+    {% if offline_requests %}
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Member</th><th>For</th><th>Status</th><th class="text-right">Amount</th><th></th></tr></thead>
+            <tbody>
+            {% for oreq in offline_requests %}
+            <tr>
+                <td class="font-medium">{{ oreq.member.full_name if oreq.member else 'Member #' ~ oreq.member_id }}</td>
+                <td>
+                    <p class="text-[14px]">{{ ('Due · ' ~ oreq.due.title) if oreq.due else (('Fine · ' ~ oreq.fine.title) if oreq.fine else 'Payment') }}</p>
+                    <p class="text-[13px] muted"><span class="ref">{{ oreq.bank_ref }}</span> · recorded by {{ oreq.recorded_by.full_name if oreq.recorded_by else 'an executive' }}{% if oreq.proof_filename %} · <a href="/uploads/proof/{{ oreq.proof_filename }}" target="_blank" class="link">proof</a>{% endif %}</p>
+                </td>
+                <td>
+                    {% if oreq.status == 'APPROVED' %}<span class="badge-success" title="{{ oreq.receipt_id }}">Receipt issued</span>
+                    {% elif oreq.status == 'REJECTED' %}<span class="badge-danger">Declined</span>
+                    {% else %}<span class="badge-warning">Awaiting confirmation</span>{% endif %}
+                </td>
+                <td class="amount font-medium">{{ oreq.amount|naira }}</td>
+                <td class="text-right whitespace-nowrap">
+                    {% if oreq.status == 'PENDING' %}
+                        {% if co_admin_count <= 1 or oreq.recorded_by_id != rep.id %}<button onclick="approveOfflinePayment({{ oreq.id }})" class="btn-accent btn-sm">Confirm</button>{% endif %}
+                        <button onclick="rejectOfflinePayment({{ oreq.id }})" class="btn-ghost btn-sm">Decline</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty"><i data-lucide="landmark"></i><strong>No bank transfers yet</strong><p>When a member pays straight into the account, record it here so they get a receipt.</p></div>
+    {% endif %}
+</section>
+
+<div class="grid xl:grid-cols-2 gap-8 items-start">
+    <section class="card overflow-hidden">
+        <div class="card-head">
+            <div><h2 class="card-title">Fines</h2><p class="text-[14px] muted mt-1">{{ fines|selectattr('status', 'ne', 'PAID')|list|length }} unpaid</p></div>
+            <button onclick="openModal('fineModal')" class="btn-secondary btn-sm"><i data-lucide="plus"></i>Issue</button>
+        </div>
+        {% if fines %}
+        <ul class="list max-h-[520px] overflow-y-auto">
+            {% for fine in fines %}
+            <li class="list-row items-start">
+                <div class="min-w-0 space-y-1">
+                    <p class="font-medium">{{ fine.title }}</p>
+                    <p class="text-[13px] muted">{{ fine.member.full_name if fine.member else 'Member #' ~ fine.member_id }} · {{ fine.created_at.strftime('%d %b %Y') if fine.created_at else '' }}</p>
+                    <p class="text-[13px] text-ink-600">{{ fine.reason }}</p>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Description</label>
-                    <textarea id="editDueDescription" required rows="2" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white"></textarea>
+                <div class="text-right space-y-1.5 shrink-0">
+                    <p class="num font-medium">{{ fine.amount|naira }}</p>
+                    {% if fine.status == 'PAID' %}<span class="badge-success">Paid</span>{% else %}<span class="badge-warning">Unpaid</span>{% endif %}
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Announcement Message</label>
-                    <textarea id="editDueMessage" rows="2" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white"></textarea>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty"><i data-lucide="gavel"></i><strong>No fines issued</strong></div>
+        {% endif %}
+    </section>
+
+    <section class="card overflow-hidden">
+        {% set donation_total = namespace(v=0.0) %}{% for d in donations %}{% set donation_total.v = donation_total.v + (d.amount|float) %}{% endfor %}
+        <div class="card-head">
+            <div><h2 class="card-title">Donations</h2><p class="text-[14px] muted mt-1">Freewill donations from members.</p></div>
+            <p class="figure text-[24px]">{{ donation_total.v|naira }}</p>
+        </div>
+        {% if donations %}
+        <ul class="list max-h-[520px] overflow-y-auto">
+            {% for donation in donations %}
+            <li class="list-row">
+                <div class="min-w-0">
+                    <p class="font-medium">{{ donation.member_name or (donation.member.full_name if donation.member else 'Anonymous') }}</p>
+                    <p class="text-[13px] muted truncate">{{ donation.note or 'No note' }}</p>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Amount (₦)</label>
-                        <input type="number" step="0.01" min="1" id="editDueAmount" required class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Due Date</label>
-                        <input type="date" id="editDueDate" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
-                    </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <span class="num font-medium">{{ donation.amount|naira }}</span>
+                    <button onclick='sendDonationThankYou({{ donation.id }}, {{ (donation.member_email or (donation.member.email if donation.member else ""))|tojson }}, {{ donation.amount|float }})' class="btn-ghost btn-sm" title="Send a thank-you email">
+                        {% if donation.acknowledged %}<i data-lucide="check-check"></i>Thanked{% else %}<i data-lucide="mail"></i>Thank{% endif %}</button>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Target Tier</label>
-                        <select id="editDueTargetTier" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white">
-                            <option value="ALL">All Active Members</option>
-                            <option value="Full Member">Full Member Only</option>
-                            <option value="Student / Associate">Student / Associate Only</option>
-                            <option value="Fellow / Executive">Fellow / Executive Only</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Late Auto-Fine (₦)</label>
-                        <input type="number" step="0.01" min="0" id="editDueAutoFine" class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
-                    </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty"><i data-lucide="gift"></i><strong>No donations yet</strong></div>
+        {% endif %}
+    </section>
+</div>
+
+{# ───────────── Modals ───────────── #}
+<div id="createDueModal" class="modal hidden" onclick="if(event.target===this) closeModal('createDueModal')">
+    <form id="createDueForm" onsubmit="handleCreateDue(event)" class="modal-panel sm:max-w-xl">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Dues and levies</p><h3 class="modal-title">Publish a due</h3></div><button type="button" onclick="closeModal('createDueModal')" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="field"><label class="label" for="dueTitle">Title</label><input type="text" id="dueTitle" required class="input" placeholder="2027 Annual dues"></div>
+            <div class="field"><label class="label" for="dueDescription">Description</label><textarea id="dueDescription" required rows="2" class="input" placeholder="Yearly dues for all financial members"></textarea></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="dueAmount">Amount (₦)</label><input type="number" step="0.01" min="1" id="dueAmount" required class="input num" placeholder="25,000"></div>
+                <div class="field"><label class="label" for="dueDate">Pay on or before <span class="muted font-normal">(optional)</span></label><input type="date" id="dueDate" class="input"></div>
+                <div class="field"><label class="label" for="dueTargetTier">Who should pay</label><select id="dueTargetTier" class="input">{{ tier_options() }}</select></div>
+                <div class="field"><label class="label" for="dueAutoFine">Late fee (₦)</label><input type="number" step="0.01" min="0" id="dueAutoFine" value="0" class="input num"></div>
+            </div>
+            <div class="inset flex flex-wrap items-center justify-between gap-3">
+                <label class="check"><input type="checkbox" id="dueAllowInstallments"><span>Allow payment in instalments</span></label>
+                <label class="flex items-center gap-2 text-[14px] text-ink-600">Minimum first payment
+                    <select id="dueMinInstallmentPct" class="input h-9 w-24"><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option></select></label>
+            </div>
+            <div class="field"><label class="label" for="dueMessage">Message to members <span class="muted font-normal">(optional)</span></label><textarea id="dueMessage" rows="2" class="input" placeholder="Members are kindly urged to pay before the end of the month."></textarea></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeModal('createDueModal')" class="btn-ghost">Cancel</button><button type="submit" id="submitDueBtn" class="btn-primary">Publish due</button></div>
+    </form>
+</div>
+
+<div id="fineModal" class="modal hidden" onclick="if(event.target===this) closeModal('fineModal')">
+    <form id="issueFineForm" onsubmit="handleIssueFine(event)" class="modal-panel sm:max-w-xl">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Fines</p><h3 class="modal-title">Issue a fine</h3></div><button type="button" onclick="closeModal('fineModal')" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="field">
+                <div class="flex items-baseline justify-between"><span class="label">Members</span>
+                    <span class="text-[13px] space-x-3"><button type="button" onclick="toggleAllFineMembers(true)" class="link">Select all</button><button type="button" onclick="toggleAllFineMembers(false)" class="text-ink-500 hover:text-ink">Clear</button></span></div>
+                <input type="text" id="fineMemberSearch" oninput="filterFineCheckboxes()" class="input h-10" placeholder="Search for a member">
+                <div id="fineMembersChecklist" class="border border-line rounded max-h-44 overflow-y-auto divide-y divide-line">
+                    {% for member in members %}
+                    <label class="fine-member-item check px-3 py-2.5 hover:bg-paper-50"><input type="checkbox" name="fine_member_cb" value="{{ member.id }}"><span class="truncate">{{ member.full_name }} <span class="muted">· {{ member.email }}</span></span></label>
+                    {% else %}<p class="px-3 py-3 text-[14px] muted">No active members yet.</p>{% endfor %}
                 </div>
-                <div class="p-2.5 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="editDueAllowInstallments" class="rounded accent-emerald-500">
-                        <span class="text-slate-300 font-semibold">Allow Installments</span>
-                    </label>
-                    <select id="editDueMinInstallmentPct" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs font-mono">
-                        <option value="25">Min 25%</option>
-                        <option value="50">Min 50%</option>
-                        <option value="75">Min 75%</option>
-                    </select>
-                </div>
-                <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                    <button type="button" onclick="closeEditDueModal()" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold">Save Changes</button>
-                </div>
-            </form>
+            </div>
+            <div class="grid grid-cols-[1fr_140px] gap-4">
+                <div class="field"><label class="label" for="fineTitle">Title</label><input type="text" id="fineTitle" required class="input" placeholder="Absence from general meeting"></div>
+                <div class="field"><label class="label" for="fineAmount">Amount (₦)</label><input type="number" step="0.01" min="1" id="fineAmount" required class="input num" placeholder="5,000"></div>
+            </div>
+            <div class="field"><label class="label" for="fineReason">Reason</label><textarea id="fineReason" required rows="2" class="input" placeholder="Absent from the March general meeting without an apology"></textarea></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeModal('fineModal')" class="btn-ghost">Cancel</button><button type="submit" id="submitFineBtn" class="btn-primary">Issue fine</button></div>
+    </form>
+</div>
+
+<div id="offlineModal" class="modal hidden" onclick="if(event.target===this) closeModal('offlineModal')">
+    <form onsubmit="submitOfflinePayment(event)" class="modal-panel" enctype="multipart/form-data">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Another executive will confirm it</p><h3 class="modal-title">Record a bank transfer</h3></div><button type="button" onclick="closeModal('offlineModal')" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="field"><label class="label" for="off_member_id">Member</label>
+                <select id="off_member_id" required class="input"><option value="" disabled selected>Select a member</option>{% for m in members %}<option value="{{ m.id }}">{{ m.full_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label class="label" for="off_item_key">Payment for</label>
+                <select id="off_item_key" required class="input"><option value="" disabled selected>Select a due or fine</option>
+                    {% for d in dues %}<option value="due:{{ d.id }}">Due · {{ d.title }} ({{ d.amount|naira }})</option>{% endfor %}
+                    {% for f in fines if f.status != 'PAID' %}<option value="fine:{{ f.id }}">Fine · {{ f.title }}, {{ f.member.full_name if f.member else 'member' }} ({{ f.amount|naira }})</option>{% endfor %}
+                </select></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="off_amount">Amount (₦)</label><input type="number" step="0.01" min="1" id="off_amount" required class="input num"></div>
+                <div class="field"><label class="label" for="off_bank_ref">Transaction reference</label><input type="text" id="off_bank_ref" required class="input ref" placeholder="From the bank alert or teller"></div>
+            </div>
+            <div class="field"><label class="label" for="off_proof">Evidence of payment <span class="muted font-normal">(optional)</span></label><input type="file" id="off_proof" accept=".png,.jpg,.jpeg,.pdf" class="input"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeModal('offlineModal')" class="btn-ghost">Cancel</button><button type="submit" id="off_submit_btn" class="btn-primary">Record transfer</button></div>
+    </form>
+</div>
+
+<div id="editDueModal" class="modal hidden" onclick="if(event.target===this) closeEditDueModal()">
+    <form onsubmit="submitEditDue(event)" class="modal-panel sm:max-w-xl">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Dues and levies</p><h3 class="modal-title">Edit due</h3></div><button type="button" onclick="closeEditDueModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="editDueId">
+            <div class="field"><label class="label" for="editDueTitle">Title</label><input type="text" id="editDueTitle" required class="input"></div>
+            <div class="field"><label class="label" for="editDueDescription">Description</label><textarea id="editDueDescription" required rows="2" class="input"></textarea></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="editDueAmount">Amount (₦)</label><input type="number" step="0.01" min="1" id="editDueAmount" required class="input num"></div>
+                <div class="field"><label class="label" for="editDueDate">Pay on or before</label><input type="date" id="editDueDate" class="input"></div>
+                <div class="field"><label class="label" for="editDueTargetTier">Who should pay</label><select id="editDueTargetTier" class="input">{{ tier_options() }}</select></div>
+                <div class="field"><label class="label" for="editDueAutoFine">Late fee (₦)</label><input type="number" step="0.01" min="0" id="editDueAutoFine" class="input num"></div>
+            </div>
+            <div class="inset flex flex-wrap items-center justify-between gap-3">
+                <label class="check"><input type="checkbox" id="editDueAllowInstallments"><span>Allow payment in instalments</span></label>
+                <select id="editDueMinInstallmentPct" class="input h-9 w-28"><option value="25">From 25%</option><option value="50">From 50%</option><option value="75">From 75%</option></select>
+            </div>
+            <div class="field"><label class="label" for="editDueMessage">Message to members</label><textarea id="editDueMessage" rows="2" class="input"></textarea></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeEditDueModal()" class="btn-ghost">Cancel</button><button type="submit" class="btn-primary">Save changes</button></div>
+    </form>
+</div>
+
+<div id="memberModal" class="modal hidden" onclick="if(event.target===this) closeMemberModal()">
+    <div class="modal-panel sm:max-w-2xl">
+        <div class="modal-head">
+            <div><p class="eyebrow mb-1">Member’s account</p><h3 id="modalMemberName" class="modal-title">Member</h3><p id="modalMemberSub" class="text-[13px] muted mt-1"></p></div>
+            <button onclick="closeMemberModal()" class="btn-icon"><i data-lucide="x"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="grid grid-cols-2 border border-line rounded-lg divide-x divide-line">
+                <div class="p-4"><p class="eyebrow">Paid</p><p id="modalPaidTotal" class="figure text-[28px] text-accent-600 mt-1">₦0.00</p></div>
+                <div class="p-4"><p class="eyebrow">Owed</p><p id="modalOwedTotal" class="figure text-[28px] text-brick-600 mt-1">₦0.00</p></div>
+            </div>
+            <div><p class="eyebrow mb-1">Owing</p><div id="modalOwedList" class="divide-y divide-line text-[14px]"></div></div>
+            <div><p class="eyebrow mb-1">Paid</p><div id="modalPaidList" class="divide-y divide-line text-[14px]"></div></div>
+        </div>
+        <div class="modal-foot justify-between">
+            <a id="modalWhatsappBtn" href="#" target="_blank" rel="noopener" class="btn-secondary"><i data-lucide="message-circle"></i>Remind on WhatsApp</a>
+            <button onclick="closeMemberModal()" class="btn-ghost">Close</button>
         </div>
     </div>
-
-    <!-- Member Details Modal -->
-    <div id="memberModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-800 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-start border-b border-slate-800 pb-4">
-                <div>
-                    <h3 id="modalMemberName" class="text-xl font-bold text-white">Member Details</h3>
-                    <p id="modalMemberSub" class="text-xs text-slate-400 font-mono mt-1"></p>
-                </div>
-                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-xl">
-                    <p class="text-[10px] font-bold font-mono text-emerald-400 uppercase">Total Paid (Dues, Fines & Donations)</p>
-                    <p id="modalPaidTotal" class="text-xl font-extrabold font-mono text-white mt-1">₦0.00</p>
-                </div>
-                <div class="bg-rose-500/10 border border-rose-500/30 p-4 rounded-xl">
-                    <p class="text-[10px] font-bold font-mono text-rose-400 uppercase">Total Outstanding Owed</p>
-                    <p id="modalOwedTotal" class="text-xl font-extrabold font-mono text-white mt-1">₦0.00</p>
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <h4 class="font-bold text-white text-xs font-mono uppercase flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Successful / Paid Items & Donations
-                </h4>
-                <div id="modalPaidList" class="divide-y divide-slate-800 border border-slate-800 rounded-xl p-3 bg-slate-950 text-xs"></div>
-            </div>
-
-            <div class="space-y-2">
-                <h4 class="font-bold text-white text-xs font-mono uppercase flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-rose-400"></span> Unpaid / Owed Items
-                </h4>
-                <div id="modalOwedList" class="divide-y divide-slate-800 border border-slate-800 rounded-xl p-3 bg-slate-950 text-xs"></div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-                <a id="modalWhatsappBtn" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-bold rounded-xl text-xs transition">
-                    💬 Send WhatsApp Balance Reminder
-                </a>
-                <button onclick="closeMemberModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs">Close</button>
-            </div>
-        </div>
-    </div>
-
+</div>
     <script>
+        function notifyError(msg) { showToast(msg, 'error', 6500); }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
+        });
         lucide.createIcons();
 
         function filterMembers() {
@@ -714,7 +433,7 @@
 
         function openMemberModal(data) {
             document.getElementById('modalMemberName').innerText = data.name;
-            document.getElementById('modalMemberSub').innerText = `Email: ${data.email} | ${data.reg} | Phone: ${data.phone} | Tier: ${data.tier || 'Full Member'}`;
+            document.getElementById('modalMemberSub').innerText = `${data.tier || 'Full Member'} · ${data.email} · ${data.phone}`;
             document.getElementById('modalPaidTotal').innerText = '₦' + formatNaira(data.paid_total);
             document.getElementById('modalOwedTotal').innerText = '₦' + formatNaira(data.owed_total);
 
@@ -722,38 +441,32 @@
             if (waBtn) {
                 const digits = String(data.phone || '').replace(/\D/g, '');
                 const intlPhone = digits.startsWith('0') ? ('234' + digits.slice(1)) : digits;
-                const waText = `Hello ${data.name}, this is an official reminder from ${ {{ rep.org_name|tojson }} }. Your current outstanding dues/fines balance on Clearyx is ₦${formatNaira(data.owed_total)}. Please sign in at ${window.location.origin}/members/pay-dues/${ {{ rep.ref_code|tojson }} } to settle your balance and download your receipt.`;
+                const waText = `Good day ${data.name}. This is a friendly reminder from ${ {{ rep.org_name|tojson }} } that you are owing ₦${formatNaira(data.owed_total)}. Kindly pay through this link and you will get your receipt at once: ${window.location.origin}/members/pay-dues/${ {{ rep.ref_code|tojson }} }. Thank you.`;
                 waBtn.href = `https://wa.me/${intlPhone}?text=${encodeURIComponent(waText)}`;
             }
 
             const paidContainer = document.getElementById('modalPaidList');
             if (data.paid_items && data.paid_items.length > 0) {
                 paidContainer.innerHTML = data.paid_items.map(item => `
-                    <div class="py-2 flex justify-between items-center">
-                        <div>
-                            <span class="font-semibold text-white">${escapeHtml(item.title)}</span>
-                            <span class="ml-2 px-2 py-0.5 ${item.type === 'Donation' ? 'bg-purple-500/20 text-purple-300' : 'bg-emerald-500/20 text-emerald-300'} rounded text-[10px] font-mono">${escapeHtml(item.type)}</span>
-                        </div>
-                        <span class="font-bold font-mono text-emerald-400">+₦${formatNaira(item.amount)}</span>
+                    <div class="py-3 flex justify-between items-center gap-4">
+                        <div class="min-w-0"><p class="truncate">${escapeHtml(item.title)}</p><p class="text-[12px] text-ink-500">${escapeHtml(item.type)}</p></div>
+                        <span class="num font-medium text-accent-600 whitespace-nowrap">₦${formatNaira(item.amount)}</span>
                     </div>
                 `).join('');
             } else {
-                paidContainer.innerHTML = '<p class="text-slate-500 py-1 italic">No paid records found.</p>';
+                paidContainer.innerHTML = '<p class="py-3 text-ink-500">No payments yet.</p>';
             }
 
             const owedContainer = document.getElementById('modalOwedList');
             if (data.owed_items && data.owed_items.length > 0) {
                 owedContainer.innerHTML = data.owed_items.map(item => `
-                    <div class="py-2 flex justify-between items-center">
-                        <div>
-                            <span class="font-semibold text-white">${escapeHtml(item.title)}</span>
-                            <span class="ml-2 px-2 py-0.5 bg-rose-500/20 text-rose-300 rounded text-[10px] font-mono">${escapeHtml(item.type)}</span>
-                        </div>
-                        <span class="font-bold font-mono text-rose-400">₦${formatNaira(item.amount)}</span>
+                    <div class="py-3 flex justify-between items-center gap-4">
+                        <div class="min-w-0"><p class="truncate">${escapeHtml(item.title)}</p><p class="text-[12px] text-ink-500">${escapeHtml(item.type)}</p></div>
+                        <span class="num font-medium text-brick-600 whitespace-nowrap">₦${formatNaira(item.amount)}</span>
                     </div>
                 `).join('');
             } else {
-                owedContainer.innerHTML = '<p class="text-slate-500 py-1 italic">No outstanding balance.</p>';
+                owedContainer.innerHTML = '<p class="py-3 text-ink-500">Nothing owing. This member is fully paid up.</p>';
             }
 
             document.getElementById('memberModal').classList.remove('hidden');
@@ -764,7 +477,7 @@
         }
 
         async function sendDonationThankYou(donationId, email, amount) {
-            if (!confirm(`Send an automated email confirmation to ${email} acknowledging their ₦${formatNaira(amount)} donation?`)) return;
+            if (!(await confirmDialog({ title: 'Send a thank-you?', message: `We will email ${email} to thank them for their donation of ₦${formatNaira(amount)}, on behalf of the executives.`, confirmLabel: 'Send thank-you' }))) return;
 
             try {
                 const res = await fetch('/api/admin/donations/send-acknowledgement', {
@@ -775,13 +488,12 @@
 
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message || 'Automated thank-you email sent successfully!');
-                    location.reload();
+                    toastAndReload(data.message || 'Automated thank-you email sent successfully!');
                 } else {
-                    alert(data.error || data.message || 'Failed to send automated email.');
+                    notifyError(data.error || data.message || 'Failed to send automated email.');
                 }
             } catch (err) {
-                alert('A server or network error occurred while sending the email.');
+                notifyError('Sorry, the email could not be sent. Kindly try again.');
             }
         }
 
@@ -789,7 +501,7 @@
             e.preventDefault();
             const btn = document.getElementById('submitDueBtn');
             btn.disabled = true;
-            btn.innerText = 'Publishing...';
+            btn.innerText = 'Publishing…';
 
             try {
                 const res = await fetch('/api/admin/dues/create', {
@@ -810,15 +522,15 @@
 
                 const data = await res.json();
                 if (res.ok) {
-                    window.toastAndReload ? toastAndReload(data.message || 'Due published!') : location.reload();
+                    toastAndReload(data.message || 'Due published!');
                 } else {
-                    alert(data.error || data.message || 'Failed to create due.');
+                    notifyError(data.error || data.message || 'Failed to create due.');
                 }
             } catch (err) {
-                alert('A server or network error occurred.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'Publish Due';
+                btn.innerText = 'Publish due';
             }
         }
 
@@ -855,12 +567,12 @@
             const selectedMembers = Array.from(document.querySelectorAll('#fineMembersChecklist input[name="fine_member_cb"]:checked')).map(cb => cb.value);
             
             if (selectedMembers.length === 0) {
-                alert('Please select at least one member.');
+                notifyError('Kindly select at least one member.');
                 return;
             }
 
             btn.disabled = true;
-            btn.innerText = 'Issuing...';
+            btn.innerText = 'Issuing…';
 
             try {
                 const res = await fetch('/api/admin/fines/issue', {
@@ -876,30 +588,30 @@
 
                 const data = await res.json();
                 if (res.ok) {
-                    window.toastAndReload ? toastAndReload(data.message || 'Fine issued!') : location.reload();
+                    toastAndReload(data.message || 'Fine issued!');
                 } else {
-                    alert(data.error || data.message || 'Failed to issue fine.');
+                    notifyError(data.error || data.message || 'Failed to issue fine.');
                 }
             } catch (err) {
-                alert('A server or network error occurred.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'Issue Fine';
+                btn.innerText = 'Issue fine';
             }
         }
 
-        async function deleteDue(dueId, confirming) {
-            const prompt = confirming
-                ? 'Confirm permanent deletion of this due? Members\' balances for it will be cleared.'
-                : 'Delete this due? If your organization has other admins, one of them must confirm.';
-            if (!confirm(prompt)) return;
+        async function deleteDue(dueId, confirming, needsSecondSignature) {
+            const dialog = needsSecondSignature
+                ? { title: 'Request deletion?', message: 'Removing a due changes every member’s balance, so another executive must agree to it.', confirmLabel: 'Request deletion' }
+                : { title: 'Remove this due?', message: 'Members will no longer owe it. Payments already made will keep their receipts.', confirmLabel: 'Remove due' };
+            if (!(await confirmDialog({ ...dialog, tone: 'danger' }))) return;
             try {
                 const res = await fetch(`/api/admin/dues/delete/${dueId}`, { method: 'POST' });
                 const data = await res.json();
                 if (res.ok) toastAndReload(data.message || 'Due deleted.');
                 else showToast(data.error || 'Failed to delete due.', 'error');
             } catch (err) {
-                showToast('Error processing delete request.', 'error');
+                showToast('Sorry, something went wrong. Kindly try again.', 'error');
             }
         }
 
@@ -907,8 +619,8 @@
             try {
                 const res = await fetch(`/api/admin/dues/cancel-deletion/${dueId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Could not cancel.', 'error');
-            } catch (err) { showToast('Server error.', 'error'); }
+                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Sorry, that could not be done. Kindly try again.', 'error');
+            } catch (err) { showToast('Sorry, something went wrong. Kindly try again.', 'error'); }
         }
 
         function openEditDueModal(id, title, desc, msg, dueDate, amount, allowInst, minPct, targetTier, autoFine) {
@@ -949,32 +661,32 @@
                     })
                 });
                 if (res.ok) {
-                    window.toastAndReload ? toastAndReload('Due updated!') : location.reload();
+                    toastAndReload('The due has been updated.');
                 } else {
                     const data = await res.json();
-                    alert(data.error || 'Failed to update due.');
+                    notifyError(data.error || 'Failed to update due.');
                 }
             } catch (err) {
-                alert('Error updating due.');
+                notifyError('Sorry, the due could not be updated. Kindly try again.');
             }
         }
 
         async function applyLateFines(dueId, title) {
-            if (!confirm(`Issue the configured late-payment penalty fine to all unpaid applicable members for "${title}"?`)) return;
+            if (!(await confirmDialog({ title: 'Charge the late fee?', message: `Every member who is still owing on “${title}” will be charged its late fee. Members who have already been charged will not be charged again.`, confirmLabel: 'Charge late fee' }))) return;
             try {
                 const res = await fetch(`/api/admin/dues/apply-late-fines/${dueId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || 'Could not apply late fines.');
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || 'Could not apply late fines.');
             } catch (err) {
-                alert('Error applying late fines.');
+                notifyError('Sorry, the late fees could not be charged. Kindly try again.');
             }
         }
 
         async function submitOfflinePayment(e) {
             e.preventDefault();
             const btn = document.getElementById('off_submit_btn');
-            btn.disabled = true; btn.innerText = 'Saving...';
+            btn.disabled = true; btn.innerText = 'Saving…';
             const fd = new FormData();
             fd.append('member_id', document.getElementById('off_member_id').value);
             fd.append('item_key', document.getElementById('off_item_key').value);
@@ -985,47 +697,47 @@
             try {
                 const res = await fetch('/api/admin/offline-payments/create', { method: 'POST', body: fd });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || 'Failed to log offline transfer.');
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || 'Failed to log offline transfer.');
             } catch (err) {
-                alert('Server error.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             } finally {
-                btn.disabled = false; btn.innerText = 'Log';
+                btn.disabled = false; btn.innerText = 'Record transfer';
             }
         }
 
         async function approveOfflinePayment(reqId) {
-            if (!confirm('Approve this bank transfer and generate an official Clearyx receipt for the member?')) return;
+            if (!(await confirmDialog({ title: 'Confirm this transfer?', message: 'The member will be credited and will receive an official receipt by email. Kindly check the transaction against your bank statement first.', confirmLabel: 'Confirm and issue receipt' }))) return;
             try {
                 const res = await fetch(`/api/admin/offline-payments/approve/${reqId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || 'Failed to approve offline transfer.');
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || 'Failed to approve offline transfer.');
             } catch (err) {
-                alert('Server error.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             }
         }
 
         async function rejectOfflinePayment(reqId) {
-            if (!confirm('Decline this offline transfer request?')) return;
+            if (!(await confirmDialog({ title: 'Decline this transfer?', message: 'No receipt will be issued and the member will not be credited.', confirmLabel: 'Decline' }))) return;
             try {
                 const res = await fetch(`/api/admin/offline-payments/reject/${reqId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || 'Failed to decline request.');
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || 'Failed to decline request.');
             } catch (err) {
-                alert('Server error.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             }
         }
 
         async function sendDueReminder(dueId, title) {
-            if (!confirm(`Send email payment reminders to all active members who have not yet paid "${title}"?`)) return;
+            if (!(await confirmDialog({ title: 'Send reminders?', message: `Every member who has not fully paid “${title}” will get an email showing their balance and a link to pay.`, confirmLabel: 'Send reminders' }))) return;
             try {
                 const res = await fetch(`/api/admin/dues/remind/${dueId}`, { method: 'POST' });
                 const data = await res.json();
-                alert(data.message || data.error || 'Reminders processed.');
+                showToast(data.message || data.error || 'Reminders processed.', res.ok ? 'success' : 'error');
             } catch (err) {
-                alert('Error sending reminders.');
+                notifyError('Sorry, the reminders could not be sent. Kindly try again.');
             }
         }
 
@@ -1041,25 +753,28 @@
                 resDiv.classList.remove('hidden');
                 if (data.valid) {
                     const safeReceiptId = escapeHtml(data.receipt_id);
-                    resDiv.className = "p-4 rounded-xl bg-emerald-500/10 text-emerald-200 text-xs font-mono space-y-1 border border-emerald-500/30";
+                    resDiv.className = "alert-success mt-4 block";
                     resDiv.innerHTML = `
-                        <p class="font-bold text-sm text-emerald-400">✅ AUTHENTIC CLEARYX RECEIPT</p>
-                        <p><strong>Receipt ID:</strong> ${safeReceiptId}</p>
-                        <p><strong>Member:</strong> ${escapeHtml(data.member_name)} (${escapeHtml(data.member_email)})</p>
-                        <p><strong>Item Paid:</strong> ${escapeHtml(data.item_paid)}</p>
-                        <p><strong>Org Amount:</strong> ₦${parseFloat(data.amount).toLocaleString()}</p>
-                        <p><strong>Paid Date:</strong> ${escapeHtml(data.paid_at)}</p>
-                        <p class="pt-1"><a href="/verify/${encodeURIComponent(data.receipt_id)}" target="_blank" class="text-emerald-400 underline">Open Public Verification Certificate →</a></p>
-                    `;
+                        <div class="w-full space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2"><span class="badge-success">Genuine receipt</span><span class="ref">${safeReceiptId}</span></div>
+                            <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-[14px] text-ink">
+                                <div><dt class="eyebrow">Member</dt><dd>${escapeHtml(data.member_name)} · ${escapeHtml(data.member_email)}</dd></div>
+                                <div><dt class="eyebrow">Item</dt><dd>${escapeHtml(data.item_paid)}</dd></div>
+                                <div><dt class="eyebrow">Amount</dt><dd class="num">₦${parseFloat(data.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</dd></div>
+                                <div><dt class="eyebrow">Paid</dt><dd>${escapeHtml(data.paid_at)}</dd></div>
+                            </dl>
+                            <a href="/verify/${encodeURIComponent(data.receipt_id)}" target="_blank" class="link text-[14px]">View the receipt</a>
+                        </div>`;
                 } else {
-                    resDiv.className = "p-4 rounded-xl bg-rose-500/10 text-rose-300 text-xs font-mono border border-rose-500/30";
-                    resDiv.innerHTML = `❌ <strong>INVALID RECEIPT:</strong> ${escapeHtml(data.message)}`;
+                    resDiv.className = "alert-danger mt-4";
+                    resDiv.innerHTML = `<strong class="font-semibold">This receipt is not valid.</strong>&nbsp;${escapeHtml(data.message)}`;
                 }
             } catch (err) {
                 resDiv.classList.remove('hidden');
-                resDiv.className = "p-4 rounded-xl bg-rose-500/10 text-rose-300 text-xs font-mono border border-rose-500/30";
-                resDiv.innerHTML = `❌ <strong>ERROR:</strong> Unable to verify receipt.`;
+                resDiv.className = "alert-danger mt-4";
+                resDiv.innerHTML = `Sorry, we could not check this receipt just now. Kindly try again.`;
             }
         }
     </script>
+
 {% endblock %}

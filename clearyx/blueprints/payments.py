@@ -18,12 +18,11 @@ import time
 from flask import Blueprint, current_app, jsonify, request, url_for
 from sqlalchemy.exc import IntegrityError
 
-from .. import config
+from .. import config, notifications
 from ..extensions import db
-from ..models import CENT, Donation, Due, Fine, Membership, OrgRep, Payment, PaymentIntent, utcnow
+from ..models import CENT, Donation, Due, Fine, Membership, OrgRep, Payment, PaymentIntent
 from ..security import get_active_member, to_int
 from ..services import paystack
-from ..services.email import send_email
 from ..services.finance import (SERVICE_FEE, ZERO, generate_receipt_id, is_due_applicable_to_member,
                                 org_by_ref, parse_money)
 from ..services.ratelimit import check_rate_limit
@@ -63,31 +62,31 @@ def _quote(member, data):
     if item_type == 'due':
         due = db.session.get(Due, to_int(data.get('due_id'))) if to_int(data.get('due_id')) else None
         if not due:
-            raise PaymentError('Due not found.', 404)
+            raise PaymentError('We could not find that due.', 404)
         membership = Membership.query.filter_by(member_id=member.id, ref_code=due.ref_code, status='ACTIVE').first()
         if not membership or not is_due_applicable_to_member(due, membership):
-            raise PaymentError('This due does not apply to you.', 403)
+            raise PaymentError('This due is not meant for you.', 403)
         remaining = max(ZERO, due.amount - _due_paid_so_far(member.id, due.id))
         if remaining <= CENT:
-            raise PaymentError('This due is already fully paid.')
+            raise PaymentError('You have already paid this due in full.')
         base = remaining
         if data.get('installment_amount') not in (None, ''):
             if not due.allow_installments:
-                raise PaymentError('This due must be paid in full.')
+                raise PaymentError('This due cannot be paid in parts. Kindly pay the full amount.')
             try:
                 requested = parse_money(data.get('installment_amount'))
             except ValueError as exc:
                 raise PaymentError(str(exc))
             minimum = min(remaining, (due.amount * (due.min_installment_pct or 50) / 100).quantize(CENT))
             if requested < minimum or requested > remaining:
-                raise PaymentError(f'Installment must be between ₦{minimum:,.2f} and ₦{remaining:,.2f}.')
+                raise PaymentError(f'Kindly enter an amount between ₦{minimum:,.2f} and ₦{remaining:,.2f}.')
             base = requested
         return due.ref_code, {'due_id': due.id}, base, None
 
     if item_type == 'fine':
         fine = db.session.get(Fine, to_int(data.get('fine_id'))) if to_int(data.get('fine_id')) else None
         if not fine or fine.member_id != member.id:
-            raise PaymentError('Fine not found.', 404)
+            raise PaymentError('We could not find that fine.', 404)
         if fine.status == 'PAID':
             raise PaymentError('This fine has already been paid.')
         return fine.ref_code, {'fine_id': fine.id}, fine.amount, None
@@ -99,21 +98,21 @@ def _quote(member, data):
         except ValueError as exc:
             raise PaymentError(str(exc))
         if base < MIN_DONATION:
-            raise PaymentError(f'Minimum donation amount is ₦{MIN_DONATION:,.0f}.')
+            raise PaymentError(f'The least you can donate is ₦{MIN_DONATION:,.0f}.')
         return ref_code, {}, base, note
 
-    raise PaymentError('Choose a due, fine or donation to pay.')
+    raise PaymentError('Kindly choose what you want to pay for.')
 
 
 @bp.route('/api/payments/initialize', methods=['POST'])
 def initialize_payment():
     member = get_active_member()
     if not member:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
     if not paystack.is_configured() or not config.PAYSTACK_PUBLIC_KEY:
-        return jsonify({'error': 'Online payments are not configured yet. Please contact your organization administrators.'}), 503
+        return jsonify({'error': 'Online payment is not available at the moment. Kindly contact your executives.'}), 503
     if not check_rate_limit('payment_init', max_requests=20, window_seconds=300):
-        return jsonify({'error': 'Too many payment attempts. Please wait a few minutes.'}), 429
+        return jsonify({'error': 'Too many attempts. Kindly wait a few minutes and try again.'}), 429
 
     data = request.get_json(silent=True) or {}
     try:
@@ -123,9 +122,9 @@ def initialize_payment():
 
     org = org_by_ref(ref_code)
     if not org:
-        return jsonify({'error': 'Organization not found.'}), 404
+        return jsonify({'error': 'We could not find that organisation.'}), 404
     if not Membership.query.filter_by(member_id=member.id, ref_code=org.ref_code, status='ACTIVE').first():
-        return jsonify({'error': 'You must be an active member of this organization to make payments.'}), 403
+        return jsonify({'error': 'Only active members of this organisation can make payments.'}), 403
 
     item_type = (data.get('type') or '').strip().lower()
     reference = _new_reference()
@@ -180,13 +179,13 @@ def _complete_intent(intent, tx):
         return existing
 
     if (tx.get('currency') or 'NGN').upper() != 'NGN':
-        raise PaymentError('Unsupported currency.')
+        raise PaymentError('We could not confirm this payment. Kindly contact your executives.')
     paid_kobo = to_int(tx.get('amount'), 0)
     if paid_kobo < _kobo(intent.total_amount):
-        raise PaymentError(f'Amount mismatch: expected ₦{intent.total_amount:,.2f}, paid ₦{paid_kobo / 100:,.2f}.')
+        raise PaymentError(f'The amount paid (₦{paid_kobo / 100:,.2f}) is not the amount expected (₦{intent.total_amount:,.2f}).')
     if intent.subaccount_code and paystack.tx_subaccount_code(tx) != intent.subaccount_code:
         current_app.logger.warning(f"Subaccount mismatch on {intent.reference}")
-        raise PaymentError("This transaction was not settled to the organization's account. Contact support with your reference.")
+        raise PaymentError("We could not confirm that this payment went to the organisation’s account.")
 
     donation = None
     if intent.item_type == 'donation':
@@ -230,53 +229,11 @@ def _complete_intent(intent, tx):
 
 def _send_receipt_emails(intent, payment):
     org = org_by_ref(intent.ref_code)
-    member = intent.member
     item_title = _item_title(intent)
-    verify_link = url_for('public.public_verify_receipt', receipt_id=payment.receipt_id, _external=True)
-    send_email(
-        f"Receipt [{payment.receipt_id}] — Payment Successful to {org.name}",
-        [member.email],
-        f"""Hello {member.full_name},
-
-Thank you for your payment. Here is your official payment receipt:
-
---------------------------------------------------
-RECEIPT ID: {payment.receipt_id}
-Organization: {org.name}
-Item: {item_title}
-Amount Paid: ₦{payment.amount_paid:,.2f}
-Service Fee: ₦{payment.service_fee:,.2f}
-Total Paid: ₦{payment.total_amount:,.2f}
-Date: {utcnow().strftime('%Y-%m-%d %H:%M:%S')} UTC
-Paystack Ref: {payment.paystack_ref}
-Verify Online: {verify_link}
---------------------------------------------------
-
-Keep this Unique Receipt ID for your records.
-
-Best regards,
-Clearyx Team
-""")
-    admins = OrgRep.query.filter_by(ref_code=intent.ref_code).all()
-    for admin in admins:
-        send_email(
-            f"[NEW PAYMENT RECEIPT] {member.full_name} paid {item_title}",
-            [admin.email],
-            f"""Hello {admin.full_name},
-
-A member has completed a payment to your organization.
-
---------------------------------------------------
-RECEIPT ID: {payment.receipt_id}
-Member Name: {member.full_name}
-Member Email: {member.email}
-Item: {item_title}
-Base Amount Received: ₦{payment.amount_paid:,.2f}
-Payment Status: VERIFIED & SETTLED
---------------------------------------------------
-
-You can verify this receipt in your Clearyx Admin Dashboard using Receipt ID: {payment.receipt_id}.
-""")
+    verify_url = url_for('public.public_verify_receipt', receipt_id=payment.receipt_id, _external=True)
+    notifications.payment_receipt(intent.member, org.name, payment, item_title, verify_url)
+    for admin in OrgRep.query.filter_by(ref_code=intent.ref_code).all():
+        notifications.executives_payment_received(admin, intent.member, item_title, payment, org.name)
 
 
 @bp.route('/api/payments/verify', methods=['POST'])
@@ -284,19 +241,19 @@ def verify_payment():
     """Browser callback after the Paystack popup closes successfully."""
     member = get_active_member()
     if not member:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Your session has ended. Kindly sign in again.'}), 401
 
     reference = ((request.get_json(silent=True) or {}).get('reference') or '').strip()
     if not PAYSTACK_REF_RE.match(reference):
-        return jsonify({'error': 'Missing or invalid payment reference'}), 400
+        return jsonify({'error': 'We could not find the payment reference. Kindly refresh the page.'}), 400
 
     intent = PaymentIntent.query.filter_by(reference=reference, member_id=member.id).first()
     if not intent:
-        return jsonify({'error': 'Payment reference not found.'}), 404
+        return jsonify({'error': 'We could not find this payment. Kindly contact your executives.'}), 404
 
     if intent.status == 'COMPLETED' and intent.payment_id:
         payment = db.session.get(Payment, intent.payment_id)
-        return jsonify({'message': 'Payment already verified!', 'receipt_id': payment.receipt_id}), 200
+        return jsonify({'message': 'This payment has already been confirmed.', 'receipt_id': payment.receipt_id}), 200
 
     tx, err = paystack.verify_transaction(reference)
     if err:
@@ -307,7 +264,7 @@ def verify_payment():
         intent.status = 'FAILED'
         db.session.commit()
         return jsonify({'error': exc.message}), exc.status
-    return jsonify({'message': 'Payment successful and receipt generated!', 'receipt_id': payment.receipt_id}), 200
+    return jsonify({'message': 'Your payment has been received and your receipt is ready.', 'receipt_id': payment.receipt_id}), 200
 
 
 @bp.route('/api/webhooks/paystack', methods=['POST'])
@@ -319,7 +276,7 @@ def paystack_webhook():
     raw_body = request.get_data()
     expected = hmac.new(config.PAYSTACK_SECRET_KEY.encode('utf-8'), raw_body, hashlib.sha512).hexdigest()
     if not hmac.compare_digest(request.headers.get('x-paystack-signature', ''), expected):
-        return jsonify({'error': 'Invalid signature'}), 401
+        return jsonify({'error': 'Request rejected.'}), 401
 
     payload = request.get_json(silent=True) or {}
     if payload.get('event') != 'charge.success':

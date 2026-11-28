@@ -71,3 +71,29 @@ def verify_chain(ref_code):
             return entry.id
         prev = entry.entry_hash
     return None
+
+
+# Plain-English names for audit actions, shown to executives instead of the internal codes.
+ACTION_LABELS = {
+    'ADMIN_INVITED': 'Executive invited', 'ADMIN_JOINED': 'Executive joined',
+    'PRIMARY_TRANSFERRED': 'Main executive changed',
+    'BANK_CHANGE_REQUESTED': 'Bank account change requested', 'BANK_CHANGE_APPROVED': 'Bank account changed',
+    'BANK_CHANGE_REJECTED': 'Bank account change closed',
+    'EXPENSE_LOGGED': 'Expense recorded', 'EXPENSE_COUNTERSIGNED': 'Expense signed',
+    'EXPENSE_DELETION_REQUESTED': 'Expense removal requested', 'EXPENSE_DELETION_CANCELLED': 'Expense kept',
+    'EXPENSE_DELETED': 'Expense removed',
+    'DUE_CREATED': 'Due published', 'DUE_UPDATED': 'Due edited', 'DUE_DELETION_REQUESTED': 'Due removal requested',
+    'DUE_DELETION_CANCELLED': 'Due kept', 'DUE_DELETED': 'Due removed', 'DUE_REMINDERS_SENT': 'Reminders sent',
+    'LATE_FINES_APPLIED': 'Late fees charged', 'FINES_ISSUED': 'Fine issued',
+    'OFFLINE_PAYMENT_LOGGED': 'Transfer recorded', 'OFFLINE_PAYMENT_APPROVED': 'Transfer confirmed',
+    'OFFLINE_PAYMENT_REJECTED': 'Transfer declined',
+    'MEMBER_APPROVED': 'Member approved', 'MEMBER_UPDATED': 'Member updated', 'MEMBER_REMOVED': 'Member removed',
+    'APPROVAL_MODE_TOGGLED': 'Approval setting changed', 'TRANSPARENCY_TOGGLED': 'Members’ view of accounts changed',
+    'DIRECTORY_LISTING_TOGGLED': 'Directory listing changed',
+    'ELECTION_CREATED': 'Election opened', 'CANDIDATE_ADDED': 'Candidate added',
+    'ELECTION_STATUS_CHANGED': 'Voting opened or closed', 'ELECTION_DELETED': 'Election deleted',
+}
+
+
+def action_label(code):
+    return ACTION_LABELS.get(code, (code or '').replace('_', ' ').capitalize())

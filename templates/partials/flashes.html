@@ -1,0 +1,7 @@
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        {{ messages|tojson }}.forEach(([cat, msg]) => window.showToast && showToast(msg, cat === 'message' ? 'info' : cat, 6000));
+    });
+</script>
+{% endif %}{% endwith %}

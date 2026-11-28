@@ -40,9 +40,12 @@ def test_offline_payment_private_proof(app, org, member, m):
     other_admin, _ = register_org(app, email='bob@example.com', org_name='Other')
     assert other_admin.get(f'/uploads/proof/{proof}').status_code == 404
     assert mc.get(f'/uploads/proof/{proof}').status_code == 401
-    assert b'Authentic Clearyx Receipt' in app.test_client().get(f'/verify/{receipt}').data
+    assert b'Authentic Clearyx receipt' in app.test_client().get(f'/verify/{receipt}').data
     # cleared member now sees a signed clearance link
-    assert b'?sig=' in mc.get(f'/members/pay-dues/{ref}').data
+    page = mc.get(f'/members/pay-dues/{ref}').data
+    assert b'?sig=' in page
+    # receipt data handed to the PDF script must be JSON numbers (so amounts get thousands separators)
+    assert b'"amount_paid": 5000.0' in page
 
 
 def test_fake_upload_rejected(app, org):
@@ -112,7 +115,7 @@ def test_audit_chain_detects_tampering(app, org, m):
         entry.details = 'rewritten history'
         m.db.session.commit()
         assert verify_chain(ref) == entry.id
-    assert b'Audit chain broken' in admin.get('/dashboard').data
+    assert b'record of actions has been tampered with' in admin.get('/dashboard').data
 
 
 def test_reminders_only_to_unpaid_applicable(app, org, member, m):

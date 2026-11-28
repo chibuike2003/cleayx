@@ -5,7 +5,7 @@ from datetime import timedelta
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .. import config
+from .. import config, notifications
 from ..extensions import db
 from ..models import AdminInvite, Member, OrgRep, Organization, PasswordResetToken, utcnow
 from ..security import (
@@ -14,7 +14,6 @@ from ..security import (
 )
 from ..services import paystack
 from ..services.audit import audit
-from ..services.email import Message, send_email_safe
 from ..services.finance import generate_reference_code
 from ..services.ratelimit import check_rate_limit
 
@@ -24,7 +23,7 @@ bp = Blueprint('auth', __name__)
 @bp.route('/api/register', methods=['POST'])
 def register_org_rep():
     if not check_rate_limit('register_org', max_requests=10, window_seconds=60):
-        return jsonify({"error": "Too many registration attempts. Please wait a minute."}), 429
+        return jsonify({"error": "Too many attempts. Kindly wait a minute and try again."}), 429
 
     data = request.get_json() or {}
 
@@ -41,20 +40,20 @@ def register_org_rep():
 
     if not all([full_name, email, org_name, org_type, position_held,
                 bank_name, account_number, account_name, phone_number, password]):
-        return jsonify({"error": "All organization, representative, and settlement bank fields are required."}), 400
+        return jsonify({"error": "Kindly fill in all the details for the organisation, yourself and the bank account."}), 400
 
     pw_err = password_error(password)
     if pw_err:
         return jsonify({"error": pw_err}), 400
 
     if not is_valid_nuban(account_number):
-        return jsonify({"error": "Account number must be a valid 10-digit NUBAN."}), 400
+        return jsonify({"error": "Kindly enter a valid 10-digit account number."}), 400
 
     if '@' not in email or len(email) > 120:
-        return jsonify({"error": "Enter a valid email address."}), 400
+        return jsonify({"error": "Kindly enter a valid email address."}), 400
 
     if OrgRep.query.filter(db.func.lower(OrgRep.email) == email).first():
-        return jsonify({"error": "Email is already registered."}), 400
+        return jsonify({"error": "This email address is already registered. Kindly sign in instead."}), 400
 
     ref_code = generate_reference_code()
     hashed_pw = generate_password_hash(password)
@@ -87,61 +86,12 @@ def register_org_rep():
     login_user('rep', new_rep)
     dashboard_url = url_for('admin.dashboard', _external=True)
 
-    creator_msg = Message(
-        subject=f"Welcome to Clearyx — {new_rep.org_name} Dashboard Created!",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[new_rep.email]
-    )
-    creator_msg.body = f"""Hello {new_rep.full_name},
+    notifications.org_created(new_rep, dashboard_url)
 
-Congratulations! Your organization dashboard for "{new_rep.org_name}" has been successfully created on Clearyx.
-
---- YOUR DASHBOARD DETAILS ---
-Organization Reference Code: {ref_code}
-Position Registered: {new_rep.position_held}
-Organization Type: {new_rep.org_type}
-
---- VERIFIED SETTLEMENT BANK ACCOUNT ---
-Bank Name: {new_rep.bank_name}
-Account Number: {new_rep.account_number}
-Account Name: {new_rep.account_name}
-
---- ACCESS YOUR DASHBOARD ---
-You can access your organizational dashboard anytime at:
-{dashboard_url}
-
-You can use your Reference Code ({ref_code}) to invite other executives/admins from your organization settings page.
-
-Thank you for choosing Clearyx!
-The Clearyx Team
-"""
-    send_email_safe(creator_msg)
-
-    admin_msg = Message(
-        subject=f"[NEW ORG REGISTRATION] {new_rep.org_name} ({ref_code})",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[current_app.config['ADMIN_RECEIVER_EMAIL']]
-    )
-    admin_msg.body = f"""A new organization dashboard has been created on Clearyx!
-
-Creator Full Name: {new_rep.full_name}
-Creator Email: {new_rep.email}
-Phone Number: {new_rep.phone_number}
-Position Held: {new_rep.position_held}
-
-Organization Name: {new_rep.org_name}
-Organization Type: {new_rep.org_type}
-Reference Code: {ref_code}
-
-Settlement Details:
-Bank: {new_rep.bank_name}
-Account Number: {new_rep.account_number}
-Account Name: {new_rep.account_name}
-"""
-    send_email_safe(admin_msg)
+    notifications.platform_new_org(new_rep)
 
     return jsonify({
-        "message": "Organization created successfully! Welcome to Clearyx.",
+        "message": "Your organisation has been registered. Welcome to Clearyx.",
         "ref_code": ref_code,
         "redirect": "/dashboard",
         "email_sent": True,
@@ -154,14 +104,14 @@ def accept_invite(token):
     if invite and invite.created_at and invite.created_at < utcnow() - timedelta(days=config.INVITE_TTL_DAYS):
         invite = None
     if not invite:
-        return render_template('login.html', error="Invalid or expired invitation link. Ask an organization admin to send a new invite.")
+        return render_template('login.html', error="This invitation link is not valid or has expired. Kindly ask one of the executives to send you a new one.")
 
     if request.method == 'POST':
         password = request.form.get('password') or ''
         confirm_password = request.form.get('confirm_password') or ''
 
         if not password or password != confirm_password:
-            return render_template('accept_invite.html', invite=invite, error="Passwords do not match.")
+            return render_template('accept_invite.html', invite=invite, error="The two passwords do not match.")
 
         pw_err = password_error(password)
         if pw_err:
@@ -171,7 +121,7 @@ def accept_invite(token):
         if OrgRep.query.filter(db.func.lower(OrgRep.email) == email_clean).first():
             invite.is_used = True
             db.session.commit()
-            return render_template('login.html', error="An account with this email already exists. Please sign in.")
+            return render_template('login.html', error="An account with this email address already exists. Kindly sign in.")
 
         new_admin = OrgRep(
             ref_code=invite.ref_code,
@@ -187,7 +137,7 @@ def accept_invite(token):
         invite.is_used = True
         db.session.add(new_admin)
         db.session.commit()
-        audit(new_admin, 'ADMIN_JOINED', f"{new_admin.full_name} accepted the executive invitation")
+        audit(new_admin, 'ADMIN_JOINED', f"{new_admin.full_name} accepted the invitation and joined the executive")
 
         login_user('rep', new_admin)
         return redirect(url_for('admin.dashboard'))
@@ -202,7 +152,7 @@ def login():
 
     if request.method == 'POST':
         if not check_rate_limit('admin_login', max_requests=12, window_seconds=60):
-            return render_template('login.html', error="Too many login attempts. Please wait a minute.")
+            return render_template('login.html', error="Too many login attempts. Kindly wait a minute and try again.")
 
         email = (request.form.get('email') or '').strip().lower()
         password = request.form.get('password') or ''
@@ -211,11 +161,11 @@ def login():
 
         if rep and check_password_hash(rep.password_hash, password):
             if rep.is_active is False:
-                return render_template('login.html', error="Your administrator account has been deactivated. Contact platform support.")
+                return render_template('login.html', error="Your executive account has been deactivated. Kindly contact Clearyx support.")
             login_user('rep', rep)
             return redirect(url_for('admin.dashboard'))
         else:
-            return render_template('login.html', error="Invalid email or password.")
+            return render_template('login.html', error="The email address or password is not correct.")
 
     return render_template('login.html')
 
@@ -232,7 +182,7 @@ def test_email():
     rep = get_active_rep()
     super_admin = require_super_admin()
     if not (rep or super_admin):
-        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+        return jsonify({"ok": False, "error": "Your session has ended. Kindly sign in again."}), 401
 
     if super_admin:
         to = request.args.get('to')
@@ -241,16 +191,11 @@ def test_email():
         to = to or current_app.config['MAIL_USERNAME']
     else:
         to = rep.email
-    msg = Message(
-        subject="Clearyx test email",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[to]
-    )
-    msg.body = "If you received this, Flask-Mail + Gmail App Password are working."
-    ok, err = send_email_safe(msg, async_send=False)
+    ok, err = notifications.smtp_test(to)
     if ok:
-        return jsonify({"ok": True, "message": f"Test email sent to {to}"}), 200
-    return jsonify({"ok": False, "error": err}), 500
+        return jsonify({"ok": True, "message": f"A test email has been sent to {to}."}), 200
+    current_app.logger.error(f"SMTP test failed: {err}")  # details stay in the server log, not the response
+    return jsonify({"ok": False, "error": "The email could not be sent. Kindly check the mail settings and try again."}), 500
 
 
 def _create_reset_token(user_type, user_id, email, hours=1):
@@ -284,18 +229,18 @@ def forgot_password_page():
 @bp.route('/api/forgot-password', methods=['POST'])
 def api_forgot_password():
     if not check_rate_limit('forgot_password', max_requests=8, window_seconds=60):
-        return jsonify({"success": False, "message": "Too many reset requests. Please wait a minute."}), 429
+        return jsonify({"success": False, "message": "Too many requests. Kindly wait a minute and try again."}), 429
 
     data = request.get_json() or {}
     email = (data.get('email') or '').strip().lower()
     user_type = (data.get('user_type') or '').strip().lower()  # 'member' | 'admin'
 
     if not email or user_type not in ('member', 'admin'):
-        return jsonify({"success": False, "message": "Email and account type are required."}), 400
+        return jsonify({"success": False, "message": "Kindly enter your email address."}), 400
 
     generic_ok = {
         "success": True,
-        "message": "If an account exists with that email, a reset link has been sent."
+        "message": "If that email address is registered with us, we have sent a link to reset your password. Kindly check your inbox."
     }
 
     if user_type == 'member':
@@ -313,23 +258,7 @@ def api_forgot_password():
         reset_url = url_for('auth.reset_password_page', token=token, _external=True)
         name = user.full_name
 
-    msg = Message(
-        subject="Clearyx — Password Reset",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[user.email]
-    )
-    msg.body = f"""Hello {name},
-
-You requested a password reset for your Clearyx {'member' if user_type == 'member' else 'admin'} account.
-
-Click the link below to set a new password (valid for 1 hour):
-{reset_url}
-
-If you did not request this, ignore this email. Your password will not change.
-
-The Clearyx Team
-"""
-    send_email_safe(msg)
+    notifications.password_reset(user.email, name, reset_url)
 
     return jsonify(generic_ok), 200
 
@@ -341,7 +270,7 @@ def reset_password_page(token):
         return render_template(
             'reset_password.html',
             valid=False,
-            error="This reset link is invalid or has expired. Please request a new one."
+            error="This link is not valid or has expired. Kindly request a new one."
         )
     return render_template(
         'reset_password.html',
@@ -360,10 +289,10 @@ def api_reset_password():
     confirm = data.get('confirm_password') or ''
 
     if not token or not password or not confirm:
-        return jsonify({"success": False, "message": "All fields are required."}), 400
+        return jsonify({"success": False, "message": "Kindly fill in all the fields."}), 400
 
     if password != confirm:
-        return jsonify({"success": False, "message": "Passwords do not match."}), 400
+        return jsonify({"success": False, "message": "The two passwords do not match."}), 400
 
     pw_err = password_error(password)
     if pw_err:
@@ -371,7 +300,7 @@ def api_reset_password():
 
     prt = PasswordResetToken.query.filter_by(token=token, is_used=False).first()
     if not prt or prt.expires_at < utcnow():
-        return jsonify({"success": False, "message": "Invalid or expired reset link."}), 400
+        return jsonify({"success": False, "message": "This link is not valid or has expired. Kindly request a new one."}), 400
 
     if prt.user_type == 'member':
         user = db.session.get(Member, prt.user_id)
@@ -383,33 +312,18 @@ def api_reset_password():
         redirect_path = '/login'
 
     if not user:
-        return jsonify({"success": False, "message": "Account not found."}), 404
+        return jsonify({"success": False, "message": "We could not find your account."}), 404
 
     user.password_hash = generate_password_hash(password)
     bump_session_version(user)  # a reset signs out every existing session
     prt.is_used = True
     db.session.commit()
 
-    msg = Message(
-        subject="Clearyx — Password changed",
-        sender=current_app.config['MAIL_DEFAULT_SENDER'],
-        recipients=[user.email]
-    )
-    msg.body = f"""Hello {user.full_name},
-
-Your Clearyx password was changed successfully.
-
-If you did not make this change, contact support immediately.
-
-Sign in: {login_url}
-
-The Clearyx Team
-"""
-    send_email_safe(msg)
+    notifications.password_changed(user, login_url)
 
     return jsonify({
         "success": True,
-        "message": "Password updated successfully. You can now log in.",
+        "message": "Your password has been changed. You can now sign in.",
         "redirect": redirect_path
     }), 200
 

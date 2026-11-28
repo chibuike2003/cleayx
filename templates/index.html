@@ -1,626 +1,429 @@
-{% extends 'base.html' %}
-{% block title %}Clearyx — Professional Dues, Fines & Organization Finance{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 font-sans antialiased{% endblock %}
-{% block head %}
-    <meta name="description" content="Clearyx helps Nigerian organizations collect dues, issue fines, settle to verified bank accounts, and run multi-admin executive teams — with receipts, verification, and full transparency.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-    html { scroll-behavior: smooth; }
-    .gradient-text {
-    background: linear-gradient(135deg, #34d399 0%, #10b981 40%, #6ee7b7 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+{% extends 'layouts/public.html' %}
+{% block title %}Clearyx | Every naira accounted for{% endblock %}
+{% block description %}Dues, receipts, expenses and elections for associations, unions and cooperative societies in Nigeria.{% endblock %}
+{% block main %}
+
+{# ───────────────────────── Hero ───────────────────────── #}
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 grain pointer-events-none"></div>
+    <div class="page relative grid lg:grid-cols-[1.15fr_0.85fr] gap-14 lg:gap-10 items-center pt-16 pb-20 lg:pt-24 lg:pb-28">
+        <div class="space-y-9 animate-rise">
+            <p class="eyebrow-accent flex items-center gap-3"><span class="w-8 h-px bg-accent-600"></span>For associations, unions and cooperatives</p>
+            <h1 class="font-serif font-light text-display-xl text-balance" style="font-variation-settings:'opsz' 144,'SOFT' 30">
+                Every naira, <em class="italic font-normal text-accent-600" style="font-variation-settings:'opsz' 144,'SOFT' 100">accounted for</em> in plain sight.
+            </h1>
+            <p class="lede max-w-[34rem]">
+                Clearyx keeps your organisation’s money in order. Members pay their dues online and get a proper receipt
+                every time, and your executives keep a clear record of what came in and what went out.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="#start" class="btn-primary btn-lg">Register your organisation <i data-lucide="arrow-right"></i></a>
+                <a href="/members/signup" class="btn-secondary btn-lg">I am a member</a>
+            </div>
+            <dl class="grid grid-cols-3 max-w-lg border-t border-line pt-6 gap-6">
+                <div><dt class="eyebrow">To register</dt><dd class="figure text-[28px] mt-1">Free</dd></div>
+                <div><dt class="eyebrow">Per payment</dt><dd class="figure text-[28px] mt-1">₦300</dd></div>
+                <div><dt class="eyebrow">Signatures</dt><dd class="figure text-[28px] mt-1">Two</dd></div>
+            </dl>
+        </div>
+
+        {# The receipt: the product's promise, shown as an object #}
+        <div class="relative animate-rise" style="animation-delay:.15s">
+            <div class="absolute -inset-6 rounded-[28px] border border-line/80 rotate-[-2.5deg]"></div>
+            <figure class="relative mx-auto max-w-[400px] bg-white rounded-xl shadow-lift border border-line rotate-[1.5deg]">
+                <div class="px-7 pt-7 pb-5 border-b border-dashed border-line-strong">
+                    <div class="pr-16">
+                        <p class="eyebrow">Official receipt</p>
+                        <p class="font-serif text-[22px] mt-1 leading-tight">Lagos Alumni Association</p>
+                    </div>
+                    <p class="ref mt-4">CLX-REC-8F3A19C2 · 14 Mar 2026</p>
+                </div>
+                <div class="px-7 py-5 space-y-3 text-[14px]">
+                    <div class="flex justify-between"><span class="text-ink-600">2026 Annual dues</span><span class="num">₦25,000.00</span></div>
+                    <div class="flex justify-between"><span class="text-ink-600">Platform fee</span><span class="num text-ink-500">₦300.00</span></div>
+                    <div class="flex justify-between pt-3 border-t border-line"><span class="font-medium">Total paid</span><span class="figure text-[22px]">₦25,300.00</span></div>
+                </div>
+                <div class="px-7 pb-7 flex items-end justify-between gap-4">
+                    <div class="text-[12px] text-ink-500 leading-relaxed">
+                        Paid by <span class="text-ink">Adaeze Okonkwo</span><br>Settled to GTBank ••• 4821
+                    </div>
+                    <svg viewBox="0 0 21 21" class="w-16 h-16 shrink-0 text-ink" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h2v2H9zM12 4h1v3h-1zM8 6h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM7 9h2v2H7zM10 8h3v2h-3zM14 8h2v1h-2zM17 8h4v1h-4zM1 10h2v2H1zM4 10h2v1H4zM12 11h2v1h-2zM15 10h3v2h-3zM19 10h2v3h-2zM8 12h3v1H8zM9 14h2v2H9zM12 13h2v3h-2zM15 13h3v1h-3zM8 17h2v4H8zM11 17h3v1h-3zM14 15h2v2h-2zM17 15h1v3h-1zM19 15h2v2h-2zM11 19h2v2h-2zM14 18h3v1h-3zM15 20h2v1h-2zM18 19h3v2h-3z"/></svg>
+                </div>
+                <div class="absolute -right-7 -top-7 rotate-12 rounded-full border-2 border-accent-600/70 text-accent-600 w-24 h-24 flex flex-col items-center justify-center text-center font-serif leading-none bg-white/80">
+                    <span class="text-[10px] font-sans font-semibold uppercase tracking-eyebrow">Clearyx</span>
+                    <span class="text-[19px] italic mt-1">Paid</span>
+                    <span class="text-[9px] font-sans tracking-eyebrow uppercase mt-1">verify online</span>
+                </div>
+            </figure>
+        </div>
+    </div>
+</section>
+
+{# Who it is for #}
+<section class="border-y border-line bg-paper-50 overflow-hidden" aria-label="Organisations that use Clearyx">
+    <div class="flex w-max animate-marquee py-5 font-serif italic text-[22px] text-ink-500 whitespace-nowrap">
+        {% for _ in range(2) %}
+        {% for t in ['Alumni associations', 'Professional bodies', 'Students’ unions', 'Cooperative societies', 'Landlords’ associations', 'Church and mosque groups', 'Social clubs', 'Market associations', 'Age grades', 'Town unions'] %}
+        <span class="px-8">{{ t }}</span><span class="text-accent-600 not-italic">✦</span>
+        {% endfor %}
+        {% endfor %}
+    </div>
+</section>
+
+{# How it works #}
+<section id="how" class="page py-24 lg:py-32">
+    <div class="grid lg:grid-cols-[0.8fr_1.2fr] gap-12 lg:gap-20">
+        <div class="space-y-6 lg:sticky lg:top-28 self-start reveal">
+            <p class="section-label"><b>01</b>How it works</p>
+            <h2 class="display text-balance">From levy to receipt, without the exercise book.</h2>
+            <p class="lede">Your Financial Secretary no longer chases alerts on WhatsApp, and members no longer have to ask where the money went.</p>
+        </div>
+        <ol class="border-t border-line">
+            {% for n, t, d, icon in [
+                ('i', 'Publish your dues and levies', 'Set the amount for each category of member, allow payment in instalments, and fix a deadline with a late fee if you wish.', 'scroll-text'),
+                ('ii', 'Members pay from their phones', 'By card, bank transfer or USSD through Paystack. The money goes straight into your organisation’s own bank account.', 'credit-card'),
+                ('iii', 'A receipt for every kobo', 'Each payment gets its own receipt number and QR code, so anybody can confirm that the receipt is genuine.', 'badge-check'),
+                ('iv', 'Elections for financial members', 'Hold elections where only members who have paid up can vote. You may also keep the results hidden until voting closes.', 'vote')] %}
+            <li class="reveal grid grid-cols-[3.5rem_1fr_auto] gap-6 py-9 border-b border-line">
+                <span class="font-serif italic text-[22px] text-ink-400">{{ n }}.</span>
+                <div class="space-y-2">
+                    <h3 class="font-serif text-[26px] leading-tight tracking-tight">{{ t }}</h3>
+                    <p class="text-ink-600 leading-relaxed max-w-md">{{ d }}</p>
+                </div>
+                <i data-lucide="{{ icon }}" class="w-6 h-6 text-accent-600 mt-1.5"></i>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+
+{# Governance (dark section) #}
+<section class="relative bg-ink text-paper-50 overflow-hidden">
+    <div class="absolute inset-0 grain opacity-70 pointer-events-none"></div>
+    <div class="page relative py-24 lg:py-32 space-y-16">
+        <div class="grid lg:grid-cols-2 gap-10 items-end reveal">
+            <div class="space-y-6">
+                <p class="section-label text-paper-300/70"><b class="text-paper-300/50">02</b>Governance</p>
+                <h2 class="font-serif font-light text-display-lg text-balance" style="font-variation-settings:'opsz' 144,'SOFT' 30">
+                    No money leaves the account on <em class="italic text-accent-200">one person’s</em> say-so.
+                </h2>
+            </div>
+            <p class="text-[17px] leading-relaxed text-paper-300/80 max-w-md lg:justify-self-end">
+                Most constitutions already require two signatories. Clearyx applies the same rule to every expense, every change of bank account and every deletion.
+            </p>
+        </div>
+        <div class="grid md:grid-cols-3 border-t border-paper-50/15">
+            {% for t, d in [
+                ('Two signatories', 'An expense, a change of bank account or a deletion only takes effect after a second executive has approved it.'),
+                ('A record nobody can quietly change', 'Every action by an executive is written into a permanent record. If anyone tampers with it, the dashboard will show it.'),
+                ('Open books, if you choose', 'Executives can allow members to see a summary of the money received and the approved expenses, at any time.')] %}
+            <div class="reveal py-10 md:px-8 first:md:pl-0 border-b md:border-b-0 md:border-l border-paper-50/15 first:md:border-l-0 space-y-3">
+                <h3 class="font-serif text-[24px] leading-tight">{{ t }}</h3>
+                <p class="text-paper-300/75 leading-relaxed">{{ d }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# Security #}
+<section id="security" class="page py-24 lg:py-32">
+    <div class="max-w-2xl space-y-6 reveal">
+        <p class="section-label"><b>03</b>Security &amp; privacy</p>
+        <h2 class="display text-balance">Built with the care that other people’s money deserves.</h2>
+    </div>
+    <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 border border-line rounded-xl overflow-hidden bg-white">
+        {% for icon, t, d in [
+            ('landmark', 'Paid into your own account', 'Members’ money goes directly into your organisation’s bank account through Paystack. Clearyx never holds your funds.'),
+            ('shield-check', 'Checked before receipting', 'We confirm every amount with Paystack before a receipt is issued, so nobody can fake a payment.'),
+            ('lock-keyhole', 'Private unless you say so', 'Only your executives can see your bank details and uploaded documents. Your organisation is not listed publicly unless you choose.'),
+            ('file-lock-2', 'Your data, your rights', 'In line with the Nigeria Data Protection Act, members can download their data or close their account at any time.')] %}
+        <div class="reveal p-7 space-y-4 border-line sm:[&:nth-child(odd)]:border-r lg:border-r lg:last:border-r-0 border-b lg:border-b-0 [&:nth-child(n+3)]:sm:border-b-0">
+            <span class="inline-flex w-10 h-10 rounded-full bg-accent-50 text-accent-600 items-center justify-center"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></span>
+            <h3 class="font-serif text-[21px] leading-tight">{{ t }}</h3>
+            <p class="text-[14px] text-ink-600 leading-relaxed">{{ d }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+{# Pricing #}
+<section id="pricing" class="border-y border-line bg-paper-50">
+    <div class="page py-20 lg:py-24 grid lg:grid-cols-[1fr_auto] gap-10 items-center reveal">
+        <div class="space-y-4">
+            <p class="section-label"><b>04</b>Pricing</p>
+            <h2 class="display text-balance">Free for your organisation. <span class="text-ink-500">Members pay ₦300 on each online payment.</span></h2>
+            <p class="lede max-w-xl">There is no subscription and no registration fee. Bank transfers that your executives record by hand are free of charge.</p>
+        </div>
+        <a href="#start" class="btn-primary btn-lg justify-self-start">Register for free <i data-lucide="arrow-right"></i></a>
+    </div>
+</section>
+
+{# Register #}
+<section id="start" class="page py-24 lg:py-32">
+    <div class="grid lg:grid-cols-[0.85fr_1.15fr] gap-14 lg:gap-20">
+        <div class="space-y-8 lg:sticky lg:top-28 self-start">
+            <div class="space-y-6">
+                <p class="section-label"><b>05</b>Get started</p>
+                <h2 class="display text-balance">Register your organisation.</h2>
+                <p class="lede">It takes about three minutes. At the end you will get a reference code to share with your members and fellow executives.</p>
+            </div>
+            <ul class="space-y-4 text-[15px] text-ink-700">
+                {% for item in ['We confirm your account name with your bank as you type', 'Each executive gets their own login', 'Members join with a link or by scanning a QR code'] %}
+                <li class="flex gap-3"><i data-lucide="check" class="w-5 h-5 text-accent-600 shrink-0 mt-0.5"></i>{{ item }}</li>
+                {% endfor %}
+            </ul>
+            <p class="text-[14px] muted">Already registered? <a href="/login" class="link">Executives sign in here</a>. Members can <a href="/members/signup" class="link">create an account here</a>.</p>
+        </div>
+
+        <div class="card">
+            <form onsubmit="submitOrgRegistration(event)" class="card-pad space-y-8" novalidate>
+                <div role="group" class="space-y-5">
+                    <p class="eyebrow mb-1">Organisation</p>
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div class="field">
+                            <label class="label" for="reg_org_name">Name of organisation</label>
+                            <input type="text" id="reg_org_name" required class="input" placeholder="Nigerian Medical Association">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_org_type">Type of organisation</label>
+                            <select id="reg_org_type" required class="input">
+                                <option value="" disabled selected>Please select</option>
+                                <option value="Professional Association">Professional Association</option>
+                                <option value="Student Union / Faculty">Students’ Union / Faculty</option>
+                                <option value="Alumni Association">Alumni Association</option>
+                                <option value="Cooperative Society">Cooperative Society</option>
+                                <option value="Social / Sports Club">Social or Sports Club</option>
+                                <option value="Religious / Community Group">Religious or Community Group</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div role="group" class="space-y-5 pt-8 border-t border-line">
+                    <p class="eyebrow mb-1">Your details</p>
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div class="field">
+                            <label class="label" for="reg_full_name">Full name</label>
+                            <input type="text" id="reg_full_name" required class="input" placeholder="Dr Chinedu Okafor" autocomplete="name">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_position">Your position</label>
+                            <input type="text" id="reg_position" required class="input" placeholder="Financial Secretary">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_email">Email address</label>
+                            <input type="email" id="reg_email" required class="input" placeholder="finsec@yourorganisation.org" autocomplete="email">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_phone">Phone number</label>
+                            <input type="tel" id="reg_phone" required class="input" placeholder="0803 000 0000" autocomplete="tel">
+                        </div>
+                    </div>
+                </div>
+
+                <div role="group" class="space-y-5 pt-8 border-t border-line">
+                    <div class="flex items-baseline justify-between gap-4">
+                        <p class="eyebrow">Organisation’s bank account</p>
+                        <span id="reg-bank-status" class="text-[12px] text-ink-500">10-digit account number</span>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div class="field">
+                            <label class="label" for="reg_account_number">Account number</label>
+                            <input type="text" id="reg_account_number" maxlength="10" inputmode="numeric" required class="input num tracking-wider" placeholder="0123456789" oninput="onRegAccountNumberInput()">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_bank_select">Bank</label>
+                            <select id="reg_bank_select" onchange="onRegBankSelect()" class="input">
+                                <option value="" disabled selected>Type the account number first</option>
+                                <option value="__manual__">Type the bank name instead</option>
+                            </select>
+                            <input type="text" id="reg_bank_manual" class="input hidden mt-2" placeholder="e.g. Access Bank" oninput="onRegManualBankInput()">
+                            <input type="hidden" id="reg_bank_name" value="">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="reg_account_name">Account name</label>
+                        <input type="text" id="reg_account_name" required class="input" placeholder="This fills itself once your bank confirms">
+                    </div>
+                </div>
+
+                <div role="group" class="space-y-5 pt-8 border-t border-line">
+                    <p class="eyebrow mb-1">Password</p>
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div class="field">
+                            <label class="label" for="reg_password">Choose a password</label>
+                            <input type="password" id="reg_password" required minlength="8" class="input" placeholder="At least 8 characters" autocomplete="new-password">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="reg_confirm_password">Confirm password</label>
+                            <input type="password" id="reg_confirm_password" required minlength="8" class="input" placeholder="Type it again" autocomplete="new-password">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reg-error" class="hidden alert-danger"></div>
+
+                <div class="space-y-4 pt-2">
+                    <button type="submit" id="reg-submit-btn" class="btn-primary btn-lg w-full">Register organisation</button>
+                    <p class="text-[13px] text-ink-500 text-center">By registering, you agree to our <a href="/terms" class="link">Terms</a> and <a href="/privacy" class="link">Privacy Policy</a>.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+    let regMatchedBanks = [];
+    let regVerifyTimer = null;
+    const STATUS_TONE = { idle: 'text-ink-500', busy: 'text-ochre-600', ok: 'text-accent-600', bad: 'text-brick-600' };
+
+    function setRegStatus(tone, text) {
+        const el = document.getElementById('reg-bank-status');
+        el.className = 'text-[12px] font-medium ' + (STATUS_TONE[tone] || STATUS_TONE.idle);
+        el.innerText = text;
     }
-    .hero-glow {
-    background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
-    }
-    .card-glow:hover {
-    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 20px 40px -12px rgba(16, 185, 129, 0.15);
-    }
-    .grid-bg {
-    background-image:
-    linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-    background-size: 48px 48px;
-    }
-    </style>
-{% endblock %}
-{% block content %}
 
-    <!-- NAV -->
-    <nav class="fixed top-0 inset-x-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2.5 group">
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg group-hover:bg-emerald-500/30 transition">
-                    C
-                </div>
-                <span class="font-extrabold text-white text-lg tracking-tight">Clearyx</span>
-            </a>
-            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
-                <a href="#features" class="hover:text-white transition">Features</a>
-                <a href="#how" class="hover:text-white transition">How it works</a>
-                <a href="#security" class="hover:text-white transition">Security</a>
-                <a href="/members" class="hover:text-white transition">Members</a>
-            </div>
-            <div class="flex items-center gap-3">
-                <a href="/login" class="hidden sm:inline-flex text-sm font-medium text-slate-300 hover:text-white transition px-3 py-2">
-                    Admin login
-                </a>
-                <a href="/members/login" class="hidden sm:inline-flex text-sm font-medium text-slate-300 hover:text-white transition px-3 py-2">
-                    Member login
-                </a>
-                <a href="#register-form" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 transition">
-                    Create organization
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <!-- HERO -->
-    <section class="relative pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden hero-glow grid-bg">
-        <div class="max-w-6xl mx-auto px-6 relative">
-            <div class="max-w-3xl mx-auto text-center space-y-8 animate-[fadeUp_0.7s_ease-out]">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-mono font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Built for Nigerian associations, unions & clubs
-                </div>
-                <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
-                    Collect dues.<br>
-                    Settle cleanly.<br>
-                    <span class="gradient-text">Lead with clarity.</span>
-                </h1>
-                <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
-                    Clearyx is the executive platform for organizations that take money, accountability, and multi-admin governance seriously — with verified NUBAN settlement, digital receipts, and full audit trails.
-                </p>
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                    <a href="#register-form" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base px-8 py-3.5 rounded-xl shadow-xl shadow-emerald-900/50 transition">
-                        <i data-lucide="building-2" class="w-5 h-5"></i>
-                        Register your organization
-                    </a>
-                    <a href="/members" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-base px-8 py-3.5 rounded-xl border border-slate-700 transition">
-                        <i data-lucide="users" class="w-5 h-5 text-emerald-400"></i>
-                        I’m a member
-                    </a>
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-6 pt-6 text-xs text-slate-500 font-mono">
-                    <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i> Paystack-powered</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-500"></i> NUBAN verified</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-500"></i> Unique receipts</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="users-round" class="w-3.5 h-3.5 text-emerald-500"></i> Multi-admin teams</span>
-                </div>
-            </div>
-
-            <!-- Dashboard preview mock -->
-            <div class="mt-16 md:mt-20 relative max-w-4xl mx-auto">
-                <div class="absolute -inset-4 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none"></div>
-                <div class="relative rounded-2xl border border-slate-800 bg-slate-900/90 shadow-2xl overflow-hidden backdrop-blur">
-                    <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-800 bg-slate-950/80">
-                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
-                        <span class="ml-3 text-[11px] font-mono text-slate-500">Clearyx Admin · Executive Dashboard</span>
-                    </div>
-                    <div class="p-6 md:p-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Settlement</p>
-                            <p class="text-sm font-bold text-white mt-1 font-mono">Access Bank</p>
-                            <p class="text-xs text-emerald-400 font-mono">0123456789</p>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Admins</p>
-                            <p class="text-2xl font-bold text-indigo-400 font-mono mt-1">3</p>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-                            <p class="text-[10px] uppercase font-mono text-slate-500 tracking-wider">Ref code</p>
-                            <p class="text-sm font-bold text-emerald-400 font-mono mt-1">CLX-A1B2C3</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- FEATURES -->
-    <section id="features" class="py-20 md:py-28 border-t border-slate-900">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="text-center max-w-2xl mx-auto mb-16">
-                <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Platform</p>
-                <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Everything an executive team needs</h2>
-                <p class="mt-4 text-slate-400 text-lg">From dues and fines to dual-consent bank changes and primary handover — designed for real Nigerian organizations.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
-                        <i data-lucide="wallet" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Dues & levies</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Publish organization-wide dues with titles, descriptions, and member-facing announcements. Track paid vs owed per member.</p>
-                </div>
-
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4">
-                        <i data-lucide="gavel" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Targeted fines</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Issue fines to one or many members with reasons and amounts. Status moves to paid automatically on verified settlement.</p>
-                </div>
-
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mb-4">
-                        <i data-lucide="receipt" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Authentic receipts</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Every payment generates a unique Clearyx receipt ID (e.g. CLX-REC-…). Admins can verify authenticity in seconds.</p>
-                </div>
-
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
-                        <i data-lucide="landmark" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Verified settlement</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">NUBAN resolution via Paystack. Bank account changes require proof documents and consent from a co-admin.</p>
-                </div>
-
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-4">
-                        <i data-lucide="user-cog" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Multi-admin teams</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Invite co-admins by email. Transfer primary ownership when new executives are elected — clean board handovers.</p>
-                </div>
-
-                <div class="card-glow bg-slate-900 border border-slate-800 rounded-2xl p-6 transition duration-300">
-                    <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 mb-4">
-                        <i data-lucide="message-square" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-2">Member support inbox</h3>
-                    <p class="text-sm text-slate-400 leading-relaxed">Members contact admins on payment issues and disputes. Admins reply by email and mark threads resolved.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- HOW IT WORKS -->
-    <section id="how" class="py-20 md:py-28 bg-slate-900/40 border-y border-slate-900">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="text-center max-w-2xl mx-auto mb-16">
-                <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Workflow</p>
-                <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Live in minutes</h2>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-                <div class="hidden md:block absolute top-8 left-[12%] right-[12%] h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent"></div>
-                <div class="relative text-center space-y-3">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">01</div>
-                    <h3 class="font-bold text-white">Register org</h3>
-                    <p class="text-sm text-slate-400">Create your dashboard with verified bank details and get a unique Ref Code.</p>
-                </div>
-                <div class="relative text-center space-y-3">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">02</div>
-                    <h3 class="font-bold text-white">Invite team</h3>
-                    <p class="text-sm text-slate-400">Add co-admins. Share the Ref Code so members can join the organization.</p>
-                </div>
-                <div class="relative text-center space-y-3">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">03</div>
-                    <h3 class="font-bold text-white">Publish dues</h3>
-                    <p class="text-sm text-slate-400">Create levies and fines. Members pay via Paystack with automatic receipts.</p>
-                </div>
-                <div class="relative text-center space-y-3">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-xl">04</div>
-                    <h3 class="font-bold text-white">Govern & hand over</h3>
-                    <p class="text-sm text-slate-400">Dual-consent bank changes. Transfer primary when new excos take office.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- SECURITY -->
-    <section id="security" class="py-20 md:py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                <div>
-                    <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Trust</p>
-                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-6">Built for accountability</h2>
-                    <ul class="space-y-4">
-                        <li class="flex gap-3">
-                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">NUBAN verification</strong> — account names resolved before settlement is saved.</span>
-                        </li>
-                        <li class="flex gap-3">
-                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Dual-admin consent</strong> — bank changes need a second admin and supporting documents.</span>
-                        </li>
-                        <li class="flex gap-3">
-                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Receipt verification</strong> — every payment has a unique ID admins can validate on demand.</span>
-                        </li>
-                        <li class="flex gap-3">
-                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                            <span class="text-slate-300 text-sm leading-relaxed"><strong class="text-white">Primary transfer</strong> — clean ownership handovers when executives change.</span>
-                        </li>
-                    </ul>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
-                            <i data-lucide="lock" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <p class="font-bold text-white text-sm">Secure by design</p>
-                            <p class="text-xs text-slate-500 font-mono">Passwords hashed · session auth · email alerts</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400">
-                            <i data-lucide="credit-card" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <p class="font-bold text-white text-sm">Paystack payments</p>
-                            <p class="text-xs text-slate-500 font-mono">Verified transactions · transparent service fee</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
-                            <i data-lucide="mail" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <p class="font-bold text-white text-sm">Email notifications</p>
-                            <p class="text-xs text-slate-500 font-mono">Invites, payments, replies, password resets</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ORGANIZATION REGISTRATION FORM -->
-    <section id="register" class="py-20 md:py-28 border-t border-slate-900">
-        <div class="max-w-3xl mx-auto px-6" id="register-form">
-            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
-                <div class="absolute inset-0 bg-emerald-500/5 pointer-events-none"></div>
-                <div class="relative space-y-6">
-                    <div class="text-center space-y-2">
-                        <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest">Executive Onboarding</p>
-                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-                            Register Your Organization on Clearyx
-                        </h2>
-                        <p class="text-slate-400 text-sm max-w-xl mx-auto">
-                            Create your treasury dashboard in minutes. Get your unique Reference Code, verified settlement bank account, and multi-admin workspace.
-                        </p>
-                    </div>
-
-                    <form onsubmit="submitOrgRegistration(event)" class="space-y-4 pt-2">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Organization Name</label>
-                                <input type="text" id="reg_org_name" required placeholder="e.g. Nigerian Medical Association"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Organization Type</label>
-                                <select id="reg_org_type" required
-                                        class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                    <option value="" disabled selected>Select organization type</option>
-                                    <option value="Professional Association">Professional Association</option>
-                                    <option value="Student Union / Faculty">Student Union / Faculty</option>
-                                    <option value="Alumni Association">Alumni Association</option>
-                                    <option value="Cooperative Society">Cooperative Society</option>
-                                    <option value="Social / Sports Club">Social / Sports Club</option>
-                                    <option value="Religious / Community Group">Religious / Community Group</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Your Full Name</label>
-                                <input type="text" id="reg_full_name" required placeholder="e.g. Dr. Chinedu Okafor"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Your Executive Position</label>
-                                <input type="text" id="reg_position" required placeholder="e.g. President, Financial Secretary"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Official Work Email</label>
-                                <input type="email" id="reg_email" required placeholder="admin@organization.org"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Phone Number</label>
-                                <input type="tel" id="reg_phone" required placeholder="+234 800 000 0000"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-
-                        <!-- Settlement Bank Section -->
-                        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-bold uppercase text-emerald-400 font-mono flex items-center gap-1.5">
-                                    <i data-lucide="landmark" class="w-3.5 h-3.5"></i> Official Settlement Bank Account
-                                </span>
-                                <span id="reg-bank-status" class="text-[10px] font-mono text-slate-500">10-digit NUBAN</span>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Account Number</label>
-                                    <input type="text" id="reg_account_number" maxlength="10" required placeholder="0123456789"
-                                           oninput="onRegAccountNumberInput()"
-                                           class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Bank Name</label>
-                                    <select id="reg_bank_select" onchange="onRegBankSelect()"
-                                            class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                        <option value="" disabled selected>Enter 10-digit account first</option>
-                                        <option value="__manual__">Enter bank name manually</option>
-                                    </select>
-                                    <input type="text" id="reg_bank_manual" placeholder="Type bank name e.g. Access Bank"
-                                           oninput="onRegManualBankInput()"
-                                           class="hidden mt-2 w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                    <input type="hidden" id="reg_bank_name" value="">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1 font-mono">Verified Account Name</label>
-                                <input type="text" id="reg_account_name" required placeholder="Resolved automatically or enter official account name"
-                                       class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Create Password</label>
-                                <input type="password" id="reg_password" required minlength="8" placeholder="At least 8 characters"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Confirm Password</label>
-                                <input type="password" id="reg_confirm_password" required minlength="8" placeholder="Confirm password"
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-
-                        <div id="reg-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
-
-                        <button type="submit" id="reg-submit-btn"
-                                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3.5 rounded-xl shadow-xl shadow-emerald-900/40 transition">
-                            Create Organization Dashboard
-                        </button>
-                    </form>
-
-                    <div class="text-center space-y-2 pt-2">
-                        <p class="text-xs text-slate-400 font-mono">
-                            Already registered?
-                            <a href="/login" class="text-emerald-400 hover:underline font-semibold">Admin Sign In</a>
-                            ·
-                            <a href="/members/signup" class="text-slate-300 hover:text-white">Join as a Member</a>
-                            ·
-                            <a href="/forgot-password" class="text-slate-400 hover:text-white">Forgot password</a>
-                        </p>
-                        <p class="text-[11px] text-slate-500">
-                            By registering, you agree to our
-                            <a href="/terms" class="text-slate-400 hover:text-white underline">Terms and Conditions</a>
-                            and
-                            <a href="/privacy" class="text-slate-400 hover:text-white underline">Privacy Policy</a>.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- FOOTER -->
-    <footer class="border-t border-slate-900 py-12">
-        <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
-                <span class="font-bold text-white">Clearyx</span>
-            </div>
-            <div class="flex flex-wrap items-center justify-center gap-6 text-sm text-slate-500">
-                <a href="#features" class="hover:text-slate-300 transition">Features</a>
-                <a href="/login" class="hover:text-slate-300 transition">Admin Login</a>
-                <a href="/members" class="hover:text-slate-300 transition">Members</a>
-                <a href="/forgot-password" class="hover:text-slate-300 transition">Forgot password</a>
-                <a href="/terms" class="hover:text-slate-300 transition">Terms</a>
-                <a href="/privacy" class="hover:text-slate-300 transition">Privacy Policy</a>
-            </div>
-            <p class="text-xs text-slate-600 font-mono">© 2026 Clearyx · Organization finance, done properly</p>
-        </div>
-    </footer>
-
-    <script>
-        lucide.createIcons();
-
-        let regMatchedBanks = [];
-        let regVerifyTimer = null;
-
-        function onRegAccountNumberInput() {
-            clearTimeout(regVerifyTimer);
-            const accInput = document.getElementById('reg_account_number');
-            const accNo = accInput.value.replace(/\D/g, '');
-            accInput.value = accNo;
-
-            const bankSelect = document.getElementById('reg_bank_select');
-            const manualInput = document.getElementById('reg_bank_manual');
-            const statusEl = document.getElementById('reg-bank-status');
-
-            regMatchedBanks = [];
-            manualInput.classList.add('hidden');
-            if (accNo.length === 10) {
-                regVerifyTimer = setTimeout(detectRegBanks, 350);
-            } else {
-                statusEl.className = "text-[10px] font-mono text-slate-500";
-                statusEl.innerText = "10-digit NUBAN";
-                bankSelect.innerHTML = '<option value="" disabled selected>Enter 10-digit account first</option><option value="__manual__">Enter bank name manually</option>';
-            }
+    function onRegAccountNumberInput() {
+        clearTimeout(regVerifyTimer);
+        const accInput = document.getElementById('reg_account_number');
+        const accNo = accInput.value.replace(/\D/g, '');
+        accInput.value = accNo;
+        const bankSelect = document.getElementById('reg_bank_select');
+        regMatchedBanks = [];
+        document.getElementById('reg_bank_manual').classList.add('hidden');
+        if (accNo.length === 10) {
+            regVerifyTimer = setTimeout(detectRegBanks, 350);
+        } else {
+            setRegStatus('idle', '10-digit account number');
+            bankSelect.innerHTML = '<option value="" disabled selected>Type the account number first</option><option value="__manual__">Type the bank name instead</option>';
         }
+    }
 
-        async function detectRegBanks() {
-            const accNo = document.getElementById('reg_account_number').value.trim();
-            const statusEl = document.getElementById('reg-bank-status');
-            const bankSelect = document.getElementById('reg_bank_select');
-            if (accNo.length !== 10) return;
-
-            statusEl.className = "text-[10px] font-mono text-amber-400";
-            statusEl.innerText = "Detecting banks...";
-            bankSelect.innerHTML = '<option value="" disabled selected>Looking up...</option>';
-
-            try {
-                const res = await fetch('/api/lookup-bank?account_number=' + accNo);
-                const data = await res.json();
-                regMatchedBanks = data.matched_banks || [];
-
-                if (regMatchedBanks.length === 0) {
-                    statusEl.className = "text-[10px] font-mono text-amber-400";
-                    statusEl.innerText = "Select or enter bank manually";
-                    bankSelect.innerHTML = '<option value="" disabled selected>No auto-match — select manual entry</option><option value="__manual__">Enter bank name manually</option>';
-                    return;
-                }
-
-                statusEl.className = "text-[10px] font-mono text-emerald-400";
-                statusEl.innerText = regMatchedBanks.length + " bank(s) matched";
-                bankSelect.innerHTML = '<option value="" disabled selected>Select your bank</option>';
-                regMatchedBanks.forEach((b, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = String(idx);
-                    opt.textContent = b.bank_name;
-                    bankSelect.appendChild(opt);
-                });
-                const manualOpt = document.createElement('option');
-                manualOpt.value = '__manual__';
-                manualOpt.textContent = 'Other bank (enter manually)';
-                bankSelect.appendChild(manualOpt);
-
-                if (regMatchedBanks.length === 1) {
-                    bankSelect.value = '0';
-                    onRegBankSelect();
-                }
-            } catch (err) {
-                statusEl.className = "text-[10px] font-mono text-rose-400";
-                statusEl.innerText = "Enter bank manually";
-                bankSelect.innerHTML = '<option value="__manual__" selected>Enter bank name manually</option>';
-                onRegBankSelect();
-            }
-        }
-
-        function onRegBankSelect() {
-            const bankSelect = document.getElementById('reg_bank_select');
-            const manualInput = document.getElementById('reg_bank_manual');
-            const bankNameHidden = document.getElementById('reg_bank_name');
-            const accNameInput = document.getElementById('reg_account_name');
-            const statusEl = document.getElementById('reg-bank-status');
-
-            if (bankSelect.value === '__manual__') {
-                manualInput.classList.remove('hidden');
-                bankNameHidden.value = manualInput.value.trim();
-                accNameInput.focus();
+    async function detectRegBanks() {
+        const accNo = document.getElementById('reg_account_number').value.trim();
+        const bankSelect = document.getElementById('reg_bank_select');
+        if (accNo.length !== 10) return;
+        setRegStatus('busy', 'Checking with the banks…');
+        bankSelect.innerHTML = '<option value="" disabled selected>Please wait…</option>';
+        try {
+            const res = await fetch('/api/lookup-bank?account_number=' + accNo);
+            const data = await res.json();
+            regMatchedBanks = data.matched_banks || [];
+            if (regMatchedBanks.length === 0) {
+                setRegStatus('busy', 'Kindly select your bank');
+                bankSelect.innerHTML = '<option value="" disabled selected>We could not find it automatically</option><option value="__manual__">Type the bank name instead</option>';
                 return;
             }
-
-            manualInput.classList.add('hidden');
-            const idx = parseInt(bankSelect.value, 10);
-            if (!isNaN(idx) && regMatchedBanks[idx]) {
-                bankNameHidden.value = regMatchedBanks[idx].bank_name;
-                accNameInput.value = regMatchedBanks[idx].account_name;
-                statusEl.className = "text-[10px] font-mono text-emerald-400";
-                statusEl.innerText = "Verified";
-            }
+            setRegStatus('ok', regMatchedBanks.length === 1 ? 'Bank found' : regMatchedBanks.length + ' banks found');
+            bankSelect.innerHTML = '<option value="" disabled selected>Select your bank</option>';
+            regMatchedBanks.forEach((b, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = b.bank_name;
+                bankSelect.appendChild(opt);
+            });
+            const manualOpt = document.createElement('option');
+            manualOpt.value = '__manual__';
+            manualOpt.textContent = 'Another bank (type the name)';
+            bankSelect.appendChild(manualOpt);
+            if (regMatchedBanks.length === 1) { bankSelect.value = '0'; onRegBankSelect(); }
+        } catch (err) {
+            setRegStatus('bad', 'Kindly type your bank name');
+            bankSelect.innerHTML = '<option value="__manual__" selected>Type the bank name instead</option>';
+            onRegBankSelect();
         }
+    }
 
-        let regManualTimer = null;
-        function onRegManualBankInput() {
-            const manualInput = document.getElementById('reg_bank_manual');
-            const bankNameHidden = document.getElementById('reg_bank_name');
+    function onRegBankSelect() {
+        const bankSelect = document.getElementById('reg_bank_select');
+        const manualInput = document.getElementById('reg_bank_manual');
+        const bankNameHidden = document.getElementById('reg_bank_name');
+        const accNameInput = document.getElementById('reg_account_name');
+        if (bankSelect.value === '__manual__') {
+            manualInput.classList.remove('hidden');
             bankNameHidden.value = manualInput.value.trim();
-
-            clearTimeout(regManualTimer);
-            const accNo = document.getElementById('reg_account_number').value.trim();
-            if (accNo.length === 10 && bankNameHidden.value.length >= 3) {
-                regManualTimer = setTimeout(async () => {
-                    try {
-                        const res = await fetch('/api/lookup-custom-bank?account_number=' + accNo + '&bank_name=' + encodeURIComponent(bankNameHidden.value));
-                        const data = await res.json();
-                        if (res.ok && data.account_name) {
-                            document.getElementById('reg_account_name').value = data.account_name;
-                            const statusEl = document.getElementById('reg-bank-status');
-                            statusEl.className = "text-[10px] font-mono text-emerald-400";
-                            statusEl.innerText = "Verified";
-                        }
-                    } catch (e) {}
-                }, 450);
-            }
+            manualInput.focus();
+            return;
         }
-
-        async function submitOrgRegistration(e) {
-            e.preventDefault();
-            const errEl = document.getElementById('reg-error');
-            errEl.classList.add('hidden');
-
-            const password = document.getElementById('reg_password').value;
-            const confirmPassword = document.getElementById('reg_confirm_password').value;
-            if (password !== confirmPassword) {
-                errEl.innerText = "Passwords do not match.";
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            const manualInput = document.getElementById('reg_bank_manual');
-            let bankName = document.getElementById('reg_bank_name').value.trim();
-            if (!manualInput.classList.contains('hidden') && manualInput.value.trim()) {
-                bankName = manualInput.value.trim();
-            }
-
-            if (!bankName) {
-                errEl.innerText = "Please select or enter your settlement bank name.";
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            const payload = {
-                org_name: document.getElementById('reg_org_name').value.trim(),
-                org_type: document.getElementById('reg_org_type').value,
-                full_name: document.getElementById('reg_full_name').value.trim(),
-                position_held: document.getElementById('reg_position').value.trim(),
-                email: document.getElementById('reg_email').value.trim(),
-                phone_number: document.getElementById('reg_phone').value.trim(),
-                account_number: document.getElementById('reg_account_number').value.trim(),
-                bank_name: bankName,
-                account_name: document.getElementById('reg_account_name').value.trim(),
-                password: password
-            };
-
-            const btn = document.getElementById('reg-submit-btn');
-            btn.disabled = true;
-            btn.innerText = "Creating Organization Dashboard...";
-
-            try {
-                const res = await fetch('/api/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    window.location.href = data.redirect || '/dashboard';
-                } else {
-                    errEl.innerText = data.error || "Failed to register organization.";
-                    errEl.classList.remove('hidden');
-                }
-            } catch (err) {
-                errEl.innerText = "Network error. Please try again.";
-                errEl.classList.remove('hidden');
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Create Organization Dashboard";
-            }
+        manualInput.classList.add('hidden');
+        const idx = parseInt(bankSelect.value, 10);
+        if (!isNaN(idx) && regMatchedBanks[idx]) {
+            bankNameHidden.value = regMatchedBanks[idx].bank_name;
+            accNameInput.value = regMatchedBanks[idx].account_name;
+            setRegStatus('ok', 'Account confirmed');
         }
-    </script>
+    }
+
+    let regManualTimer = null;
+    function onRegManualBankInput() {
+        const manualInput = document.getElementById('reg_bank_manual');
+        const bankNameHidden = document.getElementById('reg_bank_name');
+        bankNameHidden.value = manualInput.value.trim();
+        clearTimeout(regManualTimer);
+        const accNo = document.getElementById('reg_account_number').value.trim();
+        if (accNo.length === 10 && bankNameHidden.value.length >= 3) {
+            regManualTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/lookup-custom-bank?account_number=' + accNo + '&bank_name=' + encodeURIComponent(bankNameHidden.value));
+                    const data = await res.json();
+                    if (res.ok && data.account_name) {
+                        document.getElementById('reg_account_name').value = data.account_name;
+                        setRegStatus('ok', 'Account confirmed');
+                    }
+                } catch (e) { /* user can type the name */ }
+            }, 450);
+        }
+    }
+
+    function showRegError(msg) {
+        const errEl = document.getElementById('reg-error');
+        errEl.innerText = msg;
+        errEl.classList.remove('hidden');
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function submitOrgRegistration(e) {
+        e.preventDefault();
+        document.getElementById('reg-error').classList.add('hidden');
+        const form = e.target;
+        if (!form.checkValidity()) { form.reportValidity(); return; }
+
+        const password = document.getElementById('reg_password').value;
+        if (password !== document.getElementById('reg_confirm_password').value) { showRegError('The two passwords are not the same. Kindly check and try again.'); return; }
+
+        const manualInput = document.getElementById('reg_bank_manual');
+        let bankName = document.getElementById('reg_bank_name').value.trim();
+        if (!manualInput.classList.contains('hidden') && manualInput.value.trim()) bankName = manualInput.value.trim();
+        if (!bankName) { showRegError('Kindly select your bank or type its name.'); return; }
+
+        const payload = {
+            org_name: document.getElementById('reg_org_name').value.trim(),
+            org_type: document.getElementById('reg_org_type').value,
+            full_name: document.getElementById('reg_full_name').value.trim(),
+            position_held: document.getElementById('reg_position').value.trim(),
+            email: document.getElementById('reg_email').value.trim(),
+            phone_number: document.getElementById('reg_phone').value.trim(),
+            account_number: document.getElementById('reg_account_number').value.trim(),
+            bank_name: bankName,
+            account_name: document.getElementById('reg_account_name').value.trim(),
+            password: password
+        };
+
+        const btn = document.getElementById('reg-submit-btn');
+        btn.disabled = true;
+        btn.innerText = 'Registering, please wait…';
+        try {
+            const res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if (res.ok) { window.location.href = data.redirect || '/dashboard'; return; }
+            showRegError(data.error || 'We could not register your organisation. Kindly try again.');
+        } catch (err) {
+            showRegError('Please check your internet connection and try again.');
+        }
+        btn.disabled = false;
+        btn.innerText = 'Register organisation';
+    }
+</script>
 {% endblock %}

@@ -45,7 +45,7 @@ def app(monkeypatch):
     monkeypatch.setattr('clearyx.services.erasure.generate_password_hash', fast)
     sent = []
     monkeypatch.setattr('clearyx.services.email.mail.send', lambda msg: sent.append(msg))
-    flask_app.config.update(TESTING=True)
+    flask_app.config.update(TESTING=True, MAIL_ASYNC=False)
     flask_app.sent_emails = sent
     from clearyx.services import ratelimit
     ratelimit.reset()

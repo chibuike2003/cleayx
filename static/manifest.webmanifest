@@ -1,0 +1,10 @@
+{
+  "name": "Clearyx",
+  "short_name": "Clearyx",
+  "description": "Dues, payments, receipts and elections your members can trust.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F2EA",
+  "theme_color": "#F5F2EA",
+  "icons": [{ "src": "/static/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,189 +1,62 @@
-{% extends 'base.html' %}
-{% block title %}Super Admin Dashboard — Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
-            <div>
-                <span class="font-extrabold text-white">Clearyx</span>
-                <span class="ml-2 text-[10px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full font-mono">SUPER ADMIN</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-4 text-xs">
-            <a href="/super/users" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60">
-                <i data-lucide="users-cog" class="w-4 h-4 text-amber-400"></i> Manage Users
-            </a>
-            <span class="text-slate-400 font-mono hidden sm:inline">{{ admin.email }}</span>
-            <a href="/super/logout" class="text-slate-400 hover:text-rose-400 font-mono inline-flex items-center gap-1">
-                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign out
-            </a>
-        </div>
-    </nav>
+{% extends 'layouts/super.html' %}
+{% block title %}Platform overview | Clearyx{% endblock %}
+{% block active %}overview{% endblock %}
+{% block main %}
+<header class="page-head">
+    <div class="space-y-3"><p class="eyebrow">Platform</p><h1 class="page-title">Good day, {{ admin.full_name.split(' ')[0] }}.</h1></div>
+    <a href="/super/users" class="btn-primary"><i data-lucide="users"></i>Manage accounts</a>
+</header>
 
-    <main class="max-w-6xl mx-auto px-6 py-10 space-y-8">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            {% for cat, msg in messages %}
-            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-3 rounded-xl font-mono">{{ msg }}</div>
+<section class="card grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line mb-6">
+    <div class="stat"><span class="stat-label">Payments processed</span><span class="stat-value">{{ total_revenue|naira }}</span><span class="stat-note">{{ total_payments|plural('successful payment') }}</span></div>
+    <div class="stat"><span class="stat-label">Service charges</span><span class="stat-value text-accent-600">{{ total_fees|naira }}</span><span class="stat-note">₦300 on each online payment</span></div>
+    <div class="stat"><span class="stat-label">Organisations</span><span class="stat-value">{{ total_orgs }}</span><span class="stat-note">{{ total_admins|plural('executive') }}</span></div>
+    <div class="stat"><span class="stat-label">Members</span><span class="stat-value">{{ total_members }}</span><span class="stat-note">{{ total_memberships|plural('active membership') }}</span></div>
+</section>
+<section class="grid sm:grid-cols-3 gap-4 mb-10">
+    {% for label, value, icon in [('Messages awaiting reply', pending_messages, 'inbox'), ('Executive invitations not yet accepted', pending_invites, 'mail'), ('Bank account changes awaiting approval', pending_bank_changes, 'landmark')] %}
+    <div class="panel px-5 py-4 flex items-center gap-4"><i data-lucide="{{ icon }}" class="w-5 h-5 text-ink-500"></i><div><p class="figure text-[24px] leading-none">{{ value }}</p><p class="text-[13px] muted mt-1">{{ label }}</p></div></div>
+    {% endfor %}
+</section>
+
+<section class="card overflow-hidden mb-10">
+    <div class="card-head"><h2 class="card-title">Organisations</h2><span class="text-[14px] muted">{{ organizations|length }} · {{ total_dues|plural('due') }} · {{ total_fines|plural('fine') }}</span></div>
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Organisation</th><th>Bank account</th><th class="text-right">Executives</th><th class="text-right">Members</th><th class="text-right">Received</th></tr></thead>
+            <tbody>
+            {% for o in organizations %}
+            <tr>
+                <td><p class="font-medium">{{ o.org_name }}</p><p class="text-[13px] muted">{{ o.org_type }} · <span class="ref">{{ o.ref_code }}</span></p></td>
+                <td><p class="text-[14px]">{{ o.bank_name or '—' }}</p><p class="text-[13px] muted num">{{ o.account_number }} · {{ o.account_name }}</p></td>
+                <td class="amount">{{ o.admin_count }}</td>
+                <td class="amount">{{ o.member_count }}</td>
+                <td class="amount font-medium">{{ o.collected|naira }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5"><div class="empty"><i data-lucide="building-2"></i><strong>No organisations yet</strong></div></td></tr>
             {% endfor %}
-          {% endif %}
-        {% endwith %}
+            </tbody>
+        </table>
+    </div>
+</section>
 
-        <div>
-            <h1 class="text-2xl font-bold text-white tracking-tight">Welcome, {{ admin.full_name }}</h1>
-            <p class="text-xs text-slate-400 font-mono mt-1">Platform-wide control · All organizations</p>
-        </div>
-
-        <!-- KPI grid -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Organizations</p>
-                <p class="text-2xl font-bold font-mono text-emerald-400 mt-1">{{ total_orgs }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Org Admins</p>
-                <p class="text-2xl font-bold font-mono text-indigo-400 mt-1">{{ total_admins }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Members</p>
-                <p class="text-2xl font-bold font-mono text-white mt-1">{{ total_members }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Active memberships</p>
-                <p class="text-2xl font-bold font-mono text-cyan-400 mt-1">{{ total_memberships }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Successful payments</p>
-                <p class="text-2xl font-bold font-mono text-emerald-400 mt-1">{{ total_payments }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Org amount collected</p>
-                <p class="text-xl font-bold font-mono text-emerald-400 mt-1">₦{{ "{:,.2f}".format(total_revenue) }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Clearyx service fees</p>
-                <p class="text-xl font-bold font-mono text-amber-400 mt-1">₦{{ "{:,.2f}".format(total_fees) }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <p class="text-[10px] uppercase font-mono text-slate-500">Dues / Fines</p>
-                <p class="text-2xl font-bold font-mono text-slate-200 mt-1">{{ total_dues }} / {{ total_fines }}</p>
-            </div>
-        </div>
-
-        <!-- Alerts -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3">
-                <i data-lucide="message-square" class="w-5 h-5 text-amber-400"></i>
-                <div>
-                    <p class="text-xs text-amber-400/80 font-mono">Pending support msgs</p>
-                    <p class="text-lg font-bold text-amber-300">{{ pending_messages }}</p>
-                </div>
-            </div>
-            <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-4 flex items-center gap-3">
-                <i data-lucide="user-plus" class="w-5 h-5 text-indigo-400"></i>
-                <div>
-                    <p class="text-xs text-indigo-400/80 font-mono">Pending admin invites</p>
-                    <p class="text-lg font-bold text-indigo-300">{{ pending_invites }}</p>
-                </div>
-            </div>
-            <div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 flex items-center gap-3">
-                <i data-lucide="landmark" class="w-5 h-5 text-rose-400"></i>
-                <div>
-                    <p class="text-xs text-rose-400/80 font-mono">Pending bank changes</p>
-                    <p class="text-lg font-bold text-rose-300">{{ pending_bank_changes }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- All organizations -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">All organizations</h2>
-                <span class="text-[10px] text-slate-500 font-mono">{{ organizations|length }} listed</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-500 uppercase font-mono text-[10px]">
-                            <th class="px-4 py-3">Ref</th>
-                            <th class="px-4 py-3">Organization</th>
-                            <th class="px-4 py-3">Type</th>
-                            <th class="px-4 py-3">Settlement</th>
-                            <th class="px-4 py-3 text-center">Admins</th>
-                            <th class="px-4 py-3 text-center">Members</th>
-                            <th class="px-4 py-3 text-right">Collected (₦)</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% for o in organizations %}
-                        <tr class="hover:bg-slate-800/40">
-                            <td class="px-4 py-3 font-mono text-emerald-400">{{ o.ref_code }}</td>
-                            <td class="px-4 py-3 font-semibold text-white">{{ o.org_name }}</td>
-                            <td class="px-4 py-3 text-slate-400">{{ o.org_type }}</td>
-                            <td class="px-4 py-3 font-mono text-slate-300">
-                                <div>{{ o.bank_name }}</div>
-                                <div class="text-slate-500">{{ o.account_number }} · {{ o.account_name }}</div>
-                            </td>
-                            <td class="px-4 py-3 text-center font-mono">{{ o.admin_count }}</td>
-                            <td class="px-4 py-3 text-center font-mono">{{ o.member_count }}</td>
-                            <td class="px-4 py-3 text-right font-mono text-emerald-400">{{ "{:,.2f}".format(o.collected) }}</td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">No organizations registered yet.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Recent payments -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-800">
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Recent payments</h2>
-                </div>
-                <div class="divide-y divide-slate-800/60 max-h-80 overflow-y-auto">
-                    {% for p in recent_payments %}
-                    <div class="px-5 py-3 text-xs flex justify-between gap-3">
-                        <div>
-                            <p class="font-mono text-emerald-400">{{ p.receipt_id }}</p>
-                            <p class="text-slate-500 font-mono mt-0.5">{{ p.ref_code }} · Member #{{ p.member_id }}</p>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <p class="font-bold font-mono text-white">₦{{ "{:,.2f}".format(p.amount_paid) }}</p>
-                            <p class="text-slate-500 font-mono">{{ p.paid_at.strftime('%d %b %Y') if p.paid_at else '' }}</p>
-                        </div>
-                    </div>
-                    {% else %}
-                    <p class="px-5 py-6 text-slate-500 text-xs text-center">No payments yet.</p>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- Recent members -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-800">
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Recent members</h2>
-                </div>
-                <div class="divide-y divide-slate-800/60 max-h-80 overflow-y-auto">
-                    {% for m in recent_members %}
-                    <div class="px-5 py-3 text-xs flex justify-between gap-3">
-                        <div>
-                            <p class="font-semibold text-white">{{ m.full_name }}</p>
-                            <p class="text-slate-500 font-mono mt-0.5">{{ m.email }} · {{ m.phone_number }}</p>
-                        </div>
-                        <p class="text-slate-500 font-mono shrink-0">{{ m.created_at.strftime('%d %b %Y') if m.created_at else '' }}</p>
-                    </div>
-                    {% else %}
-                    <p class="px-5 py-6 text-slate-500 text-xs text-center">No members yet.</p>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <script>lucide.createIcons();</script>
+<div class="grid xl:grid-cols-2 gap-8">
+    <section class="card overflow-hidden">
+        <div class="card-head"><h2 class="card-title">Recent payments</h2></div>
+        <ul class="list">
+            {% for p in recent_payments %}
+            <li class="list-row"><div><a href="/verify/{{ p.receipt_id }}" target="_blank" class="ref hover:text-ink">{{ p.receipt_id }}</a><p class="text-[13px] muted">{{ p.ref_code }} · {{ p.paid_at.strftime('%d %b %Y') if p.paid_at else '' }}</p></div><span class="num font-medium">{{ p.amount_paid|naira }}</span></li>
+            {% else %}<li class="empty"><strong>No payments yet</strong></li>{% endfor %}
+        </ul>
+    </section>
+    <section class="card overflow-hidden">
+        <div class="card-head"><h2 class="card-title">New members</h2></div>
+        <ul class="list">
+            {% for m in recent_members %}
+            <li class="list-row"><div class="min-w-0"><p class="font-medium truncate">{{ m.full_name }}</p><p class="text-[13px] muted truncate">{{ m.email }}</p></div><span class="text-[13px] muted whitespace-nowrap">{{ m.created_at.strftime('%d %b %Y') if m.created_at else '' }}</span></li>
+            {% else %}<li class="empty"><strong>No members yet</strong></li>{% endfor %}
+        </ul>
+    </section>
+</div>
 {% endblock %}

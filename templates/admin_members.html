@@ -1,207 +1,116 @@
-{% extends 'base.html' %}
-{% block title %}Members — {{ org.org_name }} Admin{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <a href="/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition" title="Back to Dashboard">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            </a>
-            <span class="font-extrabold text-white text-lg tracking-tight">{{ org.org_name }} Admin</span>
-        </div>
-        <div class="flex items-center gap-3">
-            <a href="/dashboard" class="text-xs text-slate-400 hover:text-white font-mono">Dashboard</a>
-            <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-mono">
-                Ref: {{ org.ref_code }}
-            </span>
-        </div>
-    </nav>
+{% extends 'layouts/admin.html' %}
+{% block title %}Members, {{ rep.org_name }} | Clearyx{% endblock %}
+{% block active %}members{% endblock %}
+{% block main %}
 
-    <main class="max-w-6xl mx-auto px-6 py-10 space-y-6">
-        <!-- Header, Approval Gate Toggle & Search -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
-            <div>
-                <h1 class="text-2xl font-bold text-white tracking-tight">Organization Members</h1>
-                <p class="text-xs text-slate-400 font-mono mt-1">
-                    Active Members: <span class="text-emerald-400 font-bold">{{ members|length }}</span>
-                    {% if pending_members is defined and pending_members %}
-                    · Pending Approval: <span class="text-amber-400 font-bold">{{ pending_members|length }}</span>
-                    {% endif %}
-                </p>
-            </div>
-            
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <button onclick="toggleApprovalGate()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono font-bold border transition {{ 'bg-amber-500/15 text-amber-300 border-amber-500/30' if org.require_member_approval else 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white' }}">
-                    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                    Approval Gate: {{ 'ON' if org.require_member_approval else 'OFF' }}
-                </button>
-                <div class="relative w-full sm:w-72">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="member-search" onkeyup="filterMembers()" placeholder="Search members..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
-                </div>
-            </div>
-        </div>
-
-        {% if pending_members is defined and pending_members %}
-        <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 space-y-3">
-            <h2 class="text-xs font-bold uppercase font-mono text-amber-300 flex items-center gap-2">
-                <i data-lucide="user-check" class="w-4 h-4"></i> Pending Membership Requests ({{ pending_members|length }})
-            </h2>
-            <div class="divide-y divide-amber-500/20 text-xs font-mono">
-                {% for pm in pending_members %}
-                <div class="py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p class="font-bold text-white font-sans">{{ pm.full_name }}</p>
-                        <p class="text-slate-400 text-[11px]">{{ pm.email }} · {{ pm.phone_number }} · {{ pm.local_government }}, {{ pm.state_of_origin }}</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="approveMember({{ pm.id }})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">Approve</button>
-                        <button onclick='deleteMember({{ pm.id }}, {{ org.id }}, {{ pm.full_name|tojson }})' class="px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold rounded-xl transition">Decline</button>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Members Table -->
-        {% if members %}
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-800 bg-slate-950/50 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                            <th class="py-3.5 px-4">Member</th>
-                            <th class="py-3.5 px-4">Contact Info</th>
-                            <th class="py-3.5 px-4">Location</th>
-                            <th class="py-3.5 px-4">Date Joined</th>
-                            <th class="py-3.5 px-4 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60 text-xs font-mono" id="members-list">
-                        {% for m in members %}
-                        <tr class="member-row hover:bg-slate-800/30 transition" data-search="{{ m.full_name | lower }} {{ m.email | lower }} {{ m.phone_number | lower }} {{ m.local_government | lower }} {{ m.state_of_origin | lower }}">
-                            <td class="py-3.5 px-4">
-                                <div class="flex items-center gap-3">
-                                    {% if m.picture_filename %}
-                                    <img src="/media/{{ m.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-700">
-                                    {% else %}
-                                    <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-xs">
-                                        {{ m.full_name[0] if m.full_name else 'M' }}
-                                    </div>
-                                    {% endif %}
-                                    <div>
-                                        <p class="font-bold text-white font-sans text-sm">
-                                            {{ m.full_name }}
-                                            <span class="ml-1.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-full">{{ m.member_tier or 'Full Member' }}</span>
-                                        </p>
-                                        <p class="text-[10px] text-slate-500">ID: #{{ m.id }}{% if m.org_role_title %} · <span class="text-indigo-400">{{ m.org_role_title }}</span>{% endif %}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 space-y-0.5">
-                                <p class="text-slate-300">{{ m.email }}</p>
-                                <p class="text-[11px] text-slate-500">{{ m.phone_number }}</p>
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-300">
-                                {{ m.local_government }}, {{ m.state_of_origin }}
-                            </td>
-                            <td class="py-3.5 px-4 text-slate-400">
-                                {{ m.joined_at.strftime('%d %b %Y') if m.joined_at else 'N/A' }}
-                            </td>
-                            <td class="py-3.5 px-4 text-right">
-                                <div class="flex items-center justify-end gap-2">
-                                    <button onclick="openEditModal({{ m.id }})" class="p-1.5 bg-slate-800 hover:bg-emerald-600/20 text-slate-400 hover:text-emerald-400 rounded-lg border border-slate-700/60 transition" title="Edit Member">
-                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick='deleteMember({{ m.id }}, {{ org.id }}, {{ m.full_name|tojson }})' class="p-1.5 bg-slate-800 hover:bg-rose-600/20 text-slate-400 hover:text-rose-400 rounded-lg border border-slate-700/60 transition" title="Remove Member">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <p id="no-results" class="hidden text-xs text-slate-500 font-mono text-center py-8">No matching members found.</p>
-        {% else %}
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-500 font-mono text-xs">
-            No members have joined this organization yet.
-        </div>
-        {% endif %}
-    </main>
-
-    <!-- Edit Member Modal -->
-    <div id="edit-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
-        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
-            <button type="button" onclick="closeEditModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-base font-bold text-white mb-4">Edit Member Profile</h3>
-            <form onsubmit="submitEditMember(event)" class="space-y-3 font-mono text-xs">
-                <input type="hidden" id="edit_member_id">
-                
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Full Name</label>
-                    <input type="text" id="edit_full_name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Email</label>
-                        <input type="email" id="edit_email" readonly title="Login credential — only the member can change this" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-slate-400 cursor-not-allowed focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">Phone Number</label>
-                        <input type="text" id="edit_phone" readonly title="Login credential — only the member can change this" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-slate-400 cursor-not-allowed focus:outline-none">
-                    </div>
-                </div>
-                <p class="text-[10px] text-slate-500 font-mono -mt-1">Email and phone are the member's login credentials and can only be changed by the member.</p>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">State</label>
-                        <input type="text" id="edit_state" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1">LGA</label>
-                        <input type="text" id="edit_lga" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-emerald-400 mb-1">Membership Tier</label>
-                        <select id="edit_member_tier" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
-                            <option value="Full Member">Full Member</option>
-                            <option value="Student / Associate">Student / Associate</option>
-                            <option value="Fellow / Executive">Fellow / Executive</option>
-                            <option value="Honorary / Exempt">Honorary / Exempt</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-indigo-400 mb-1">Org Role / Title</label>
-                        <input type="text" id="edit_org_role_title" placeholder="e.g. Chapter Chairman" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-
-                <div id="edit-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
-
-                <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                    <button type="button" onclick="closeEditModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="submit" id="save-edit-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl transition">
-                        Save Changes
-                    </button>
-                </div>
-            </form>
+<header class="page-head">
+    <div class="space-y-3">
+        <p class="eyebrow">Register of members</p>
+        <h1 class="page-title">Members</h1>
+        <p class="lede">{{ members|length|plural('member') }}{% if pending_members %}, with <span class="text-ochre-600">{{ pending_members|length|plural('request') }} waiting for approval</span>{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-3 rounded border border-line bg-white px-4 h-11">
+            <div class="text-[13px] leading-tight"><p class="font-medium">Approve new members first</p><p class="muted">{{ 'On: an executive approves each request' if org.require_member_approval else 'Off: members join with the reference code' }}</p></div>
+            <button onclick="toggleApprovalGate()" role="switch" aria-checked="{{ 'true' if org.require_member_approval else 'false' }}" class="relative w-11 h-6 shrink-0 rounded-full transition-colors {{ 'bg-accent-600' if org.require_member_approval else 'bg-ink-300' }}">
+                <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {{ 'translate-x-5' if org.require_member_approval }}"></span></button>
         </div>
     </div>
+</header>
 
+{% if pending_members %}
+<section class="card overflow-hidden mb-10 border-ochre-100">
+    <div class="card-head bg-ochre-50/60"><div><h2 class="card-title">Requests to join</h2><p class="text-[14px] muted mt-1">Kindly approve only people you know to be members.</p></div><span class="badge-warning">{{ pending_members|length }} waiting</span></div>
+    <ul class="list">
+        {% for pm in pending_members %}
+        <li class="list-row">
+            <div class="flex items-center gap-3 min-w-0">
+                {% if pm.picture_filename %}<img src="/media/{{ pm.picture_filename }}" alt="" class="w-10 h-10 rounded-full object-cover border border-line">{% endif %}
+                <div class="min-w-0"><p class="font-medium">{{ pm.full_name }}</p><p class="text-[13px] muted truncate">{{ pm.email }} · {{ pm.phone_number }} · {{ pm.local_government }}, {{ pm.state_of_origin }}</p></div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick='deleteMember({{ pm.id }}, {{ org.id }}, {{ pm.full_name|tojson }})' class="btn-ghost btn-sm">Decline</button>
+                <button onclick="approveMember({{ pm.id }})" class="btn-accent btn-sm"><i data-lucide="check"></i>Approve</button>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="card overflow-hidden">
+    <div class="card-head">
+        <h2 class="card-title">All members</h2>
+        <div class="relative w-full sm:w-80">
+            <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="member-search" onkeyup="filterMembers()" class="input pl-10 h-10" placeholder="Search by name, email, phone or town">
+        </div>
+    </div>
+    {% if members %}
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Member</th><th>Contact</th><th>Location</th><th>Joined</th><th></th></tr></thead>
+            <tbody id="members-list">
+            {% for m in members %}
+            <tr class="member-row" data-search="{{ m.full_name|lower }} {{ m.email|lower }} {{ m.phone_number|lower }} {{ m.local_government|lower }} {{ m.state_of_origin|lower }}">
+                <td>
+                    <div class="flex items-center gap-3">
+                        {% if m.picture_filename %}<img src="/media/{{ m.picture_filename }}" alt="" class="w-10 h-10 rounded-full object-cover border border-line">
+                        {% else %}<span class="w-10 h-10 rounded-full bg-paper-200 flex items-center justify-center font-serif">{{ m.full_name[:1] }}</span>{% endif %}
+                        <div>
+                            <p class="font-medium">{{ m.full_name }}</p>
+                            <p class="text-[13px] muted">{{ m.member_tier or 'Full Member' }}{% if m.org_role_title %} · <span class="text-accent-600">{{ m.org_role_title }}</span>{% endif %}</p>
+                        </div>
+                    </div>
+                </td>
+                <td><p class="text-[14px]">{{ m.email }}</p><p class="text-[13px] muted num">{{ m.phone_number }}</p></td>
+                <td class="text-[14px] text-ink-600">{{ m.local_government }}, {{ m.state_of_origin }}</td>
+                <td class="text-[14px] text-ink-500 num whitespace-nowrap">{{ m.joined_at.strftime('%d %b %Y') if m.joined_at else '—' }}</td>
+                <td class="text-right whitespace-nowrap">
+                    <button onclick="openEditModal({{ m.id }})" class="btn-icon" title="Edit member"><i data-lucide="pencil"></i></button>
+                    <button onclick='deleteMember({{ m.id }}, {{ org.id }}, {{ m.full_name|tojson }})' class="btn-icon hover:text-brick-600" title="Remove from the register"><i data-lucide="user-minus"></i></button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p id="no-results" class="hidden empty">No members match that search.</p>
+    {% else %}
+    <div class="empty"><i data-lucide="users"></i><strong>No members yet</strong><p>Share your reference code <span class="ref">{{ rep.ref_code }}</span>, or the joining link on your overview page.</p></div>
+    {% endif %}
+</section>
+
+<div id="edit-modal" class="modal hidden" onclick="if(event.target===this) closeEditModal()">
+    <form onsubmit="submitEditMember(event)" class="modal-panel">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Member</p><h3 class="modal-title">Edit member</h3></div><button type="button" onclick="closeEditModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="edit_member_id">
+            <div class="field"><label class="label" for="edit_full_name">Full name</label><input type="text" id="edit_full_name" required class="input"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="edit_email">Email</label><input type="email" id="edit_email" readonly class="input"></div>
+                <div class="field"><label class="label" for="edit_phone">Phone</label><input type="text" id="edit_phone" readonly class="input"></div>
+            </div>
+            <p class="hint -mt-2">Only the member can change their email and phone number, because they use them to sign in.</p>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="edit_state">State of origin</label><input type="text" id="edit_state" required class="input"></div>
+                <div class="field"><label class="label" for="edit_lga">Local Government Area</label><input type="text" id="edit_lga" required class="input"></div>
+                <div class="field"><label class="label" for="edit_member_tier">Category</label>
+                    <select id="edit_member_tier" class="input">
+                        <option value="Full Member">Full Member</option>
+                        <option value="Student / Associate">Student / Associate</option>
+                        <option value="Fellow / Executive">Fellow / Executive</option>
+                        <option value="Honorary / Exempt">Honorary / Exempt</option>
+                    </select></div>
+                <div class="field"><label class="label" for="edit_org_role_title">Office held <span class="muted font-normal">(optional)</span></label><input type="text" id="edit_org_role_title" class="input" placeholder="Branch Chairman"></div>
+            </div>
+            <div id="edit-error" class="hidden alert-danger"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeEditModal()" class="btn-ghost">Cancel</button><button type="submit" id="save-edit-btn" class="btn-primary">Save changes</button></div>
+    </form>
+</div>
     <script>
+        function notifyError(msg) { showToast(msg, 'error', 6500); }
         function filterMembers() {
             const query = document.getElementById('member-search').value.toLowerCase().trim();
             const rows = document.querySelectorAll('.member-row');
@@ -245,7 +154,7 @@
                 document.getElementById('edit-error').classList.add('hidden');
                 document.getElementById('edit-modal').classList.remove('hidden');
             } catch (err) {
-                alert("Could not load member details.");
+                notifyError("Sorry, we could not open this member’s details. Kindly try again.");
             }
         }
 
@@ -259,7 +168,7 @@
             errEl.classList.add('hidden');
 
             const btn = document.getElementById('save-edit-btn');
-            btn.innerText = 'Saving...';
+            btn.innerText = 'Saving…';
             btn.disabled = true;
 
             const payload = {
@@ -281,23 +190,22 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message);
-                    location.reload();
+                    toastAndReload(data.message);
                 } else {
                     errEl.innerText = data.error || 'Failed to update member.';
                     errEl.classList.remove('hidden');
                 }
             } catch (err) {
-                errEl.innerText = 'Server error.';
+                errEl.innerText = 'Sorry, something went wrong. Kindly try again.';
                 errEl.classList.remove('hidden');
             } finally {
-                btn.innerText = 'Save Changes';
+                btn.innerText = 'Save changes';
                 btn.disabled = false;
             }
         }
 
         async function deleteMember(memberId, orgId, memberName) {
-            if (!confirm(`Are you sure you want to remove ${memberName} from this organization?`)) {
+            if (!(await confirmDialog({ title: `Remove ${memberName}?`, message: 'They will no longer see this organisation’s dues, receipts or elections. Their past payments will remain on record.', confirmLabel: 'Remove member' }))) {
                 return;
             }
 
@@ -309,13 +217,12 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message);
-                    location.reload();
+                    toastAndReload(data.message);
                 } else {
-                    alert(data.error || 'Failed to delete member.');
+                    notifyError(data.error || 'Failed to delete member.');
                 }
             } catch (err) {
-                alert('Server error while removing member.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             }
         }
 
@@ -324,13 +231,12 @@
                 const res = await fetch('/api/admin/members/toggle-approval-mode', { method: 'POST' });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message);
-                    location.reload();
+                    toastAndReload(data.message);
                 } else {
-                    alert(data.error || 'Failed to toggle approval gate.');
+                    notifyError(data.error || 'Failed to toggle approval gate.');
                 }
             } catch (err) {
-                alert('Server error while toggling approval gate.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             }
         }
 
@@ -338,16 +244,15 @@
             try {
                 const res = await fetch('/api/admin/members/approve/' + memberId, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) {
-                    location.reload();
-                } else {
-                    alert(data.error || 'Failed to approve member.');
+                if (res.ok) { toastAndReload(data.message || 'Saved.'); } else {
+                    notifyError(data.error || 'Failed to approve member.');
                 }
             } catch (err) {
-                alert('Server error while approving member.');
+                notifyError('Sorry, something went wrong. Kindly try again.');
             }
         }
 
         lucide.createIcons();
     </script>
+
 {% endblock %}

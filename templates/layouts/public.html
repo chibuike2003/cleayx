@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block body_class %}min-h-screen flex flex-col bg-paper{% endblock %}
+{% block content %}
+<header class="no-print border-b border-line/70 bg-paper/85 backdrop-blur sticky top-0 z-40">
+    <div class="page flex items-center justify-between h-16">
+        {% include 'partials/wordmark.html' %}
+        <nav class="flex items-center gap-1 sm:gap-2 text-[14px]">
+            {% block public_nav %}
+            <a href="/#how" class="hidden md:inline-flex btn-ghost">How it works</a>
+            <a href="/#security" class="hidden md:inline-flex btn-ghost">Security</a>
+            <a href="/members/login" class="btn-ghost">Members</a>
+            <a href="/login" class="btn-ghost">Executives</a>
+            <a href="/#start" class="btn-primary hidden sm:inline-flex">Register organisation</a>
+            {% endblock %}
+        </nav>
+    </div>
+</header>
+<main class="flex-1">{% block main %}{% endblock %}</main>
+<footer class="no-print border-t border-line mt-auto">
+    <div class="page py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr] text-[14px]">
+        <div class="space-y-4">
+            {% include 'partials/wordmark.html' %}
+            <p class="muted max-w-xs leading-relaxed">Dues, receipts, expenses and elections for Nigerian associations, kept open for every member to see.</p>
+        </div>
+        <div class="space-y-3"><p class="eyebrow">Clearyx</p>
+            <a href="/#how" class="block text-ink-600 hover:text-ink">How it works</a>
+            <a href="/#security" class="block text-ink-600 hover:text-ink">Security</a>
+            <a href="/#pricing" class="block text-ink-600 hover:text-ink">Pricing</a></div>
+        <div class="space-y-3"><p class="eyebrow">Sign in</p>
+            <a href="/login" class="block text-ink-600 hover:text-ink">Executives</a>
+            <a href="/members/login" class="block text-ink-600 hover:text-ink">Members</a>
+            <a href="/members/signup" class="block text-ink-600 hover:text-ink">Create a member account</a></div>
+        <div class="space-y-3"><p class="eyebrow">Legal</p>
+            <a href="/terms" class="block text-ink-600 hover:text-ink">Terms of service</a>
+            <a href="/privacy" class="block text-ink-600 hover:text-ink">Privacy policy</a></div>
+    </div>
+    <div class="page py-6 border-t border-line flex flex-col sm:flex-row justify-between gap-2 text-[13px] text-ink-500">
+        <p>© {{ now_year }} Clearyx. Made in Nigeria.</p>
+        <p>Payments by Paystack. Personal data protected under the Nigeria Data Protection Act.</p>
+    </div>
+</footer>
+{% endblock %}

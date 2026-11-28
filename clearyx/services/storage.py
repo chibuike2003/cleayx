@@ -66,11 +66,11 @@ def save_upload(file_storage, prefix, allowed_exts, private=False):
     original = file_storage.filename or ''
     ext = original.rsplit('.', 1)[-1].lower() if '.' in original else ''
     if ext not in allowed_exts:
-        raise ValueError(f"Invalid file format. Allowed: {', '.join(sorted(e.upper() for e in allowed_exts))}.")
+        raise ValueError(f"This type of file is not accepted. Kindly upload one of these: {', '.join(sorted(e.upper() for e in allowed_exts))}.")
     head = file_storage.stream.read(8)
     file_storage.stream.seek(0)
     if not any(head.startswith(sig) for sig in _FILE_SIGNATURES.get(ext, ())):
-        raise ValueError("The uploaded file content does not match its extension.")
+        raise ValueError("This file does not match its type. Kindly upload the original file.")
 
     filename = secure_filename(f"{prefix}_{secrets.token_hex(12)}.{ext}")
     content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'

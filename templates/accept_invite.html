@@ -1,46 +1,28 @@
-{% extends 'base.html' %}
-{% block title %}Set Password — Clearyx Admin Invite{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 font-sans{% endblock %}
-{% block content %}
-    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-        <div class="text-center space-y-2">
-            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mx-auto text-xl">
-                C
-            </div>
-            <h1 class="text-xl font-bold text-white">Accept Admin Invitation</h1>
-            <p class="text-xs text-slate-400">Set your secure password to join as <span class="text-emerald-400 font-semibold">{{ invite.position_held }}</span> for <span class="text-white font-semibold">{{ invite.org_name }}</span>.</p>
-        </div>
-
-        {% if error %}
-        <div class="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs p-3 rounded-xl font-mono">
-            {{ error }}
-        </div>
-        {% endif %}
-
-        <form method="POST" class="space-y-4">
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Full Name</label>
-                <input type="text" value="{{ invite.full_name }}" disabled class="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-400 cursor-not-allowed font-medium">
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Official Email</label>
-                <input type="text" value="{{ invite.email }}" disabled class="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-400 cursor-not-allowed font-medium">
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Create Password</label>
-                <input type="password" name="password" required minlength="8" placeholder="At least 8 characters" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Confirm Password</label>
-                <input type="password" name="confirm_password" required minlength="8" placeholder="Confirm password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-            </div>
-
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition shadow-lg">
-                Complete Setup & Access Dashboard
-            </button>
-        </form>
+{% extends 'layouts/auth.html' %}
+{% block title %}Accept invitation | Clearyx{% endblock %}
+{% block aside %}
+<p class="eyebrow text-paper-300/60">You have been invited to</p>
+<p class="font-serif text-[44px] leading-[1.05] tracking-tight" style="font-variation-settings:'opsz' 96,'SOFT' 40">{{ invite.org_name }}</p>
+<p class="text-paper-300/80 text-[15px] leading-relaxed">You will join the executive as <span class="text-paper-50">{{ invite.position_held }}</span>, with your own login to the organisation’s accounts.</p>
+{% endblock %}
+{% block form %}
+<p class="eyebrow-accent mb-4">Invitation</p>
+<h1 class="display mb-3">Choose your password.</h1>
+<p class="lede mb-10">You are joining <strong class="font-medium text-ink">{{ invite.org_name }}</strong> as {{ invite.position_held }}.</p>
+{% include 'partials/form_error.html' %}
+<form method="POST" class="space-y-5">
+    <div class="grid grid-cols-2 gap-4">
+        <div class="field"><label class="label">Name</label><input type="text" value="{{ invite.full_name }}" readonly class="input"></div>
+        <div class="field"><label class="label">Email</label><input type="text" value="{{ invite.email }}" readonly class="input"></div>
     </div>
+    <div class="field">
+        <label class="label" for="password">Password</label>
+        <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password" class="input" placeholder="At least 8 characters">
+    </div>
+    <div class="field">
+        <label class="label" for="confirm_password">Confirm password</label>
+        <input id="confirm_password" type="password" name="confirm_password" required minlength="8" autocomplete="new-password" class="input">
+    </div>
+    <button type="submit" class="btn-primary btn-lg w-full">Accept and continue</button>
+</form>
 {% endblock %}

@@ -25,14 +25,14 @@ def super_signup():
     Only allowed when NO SuperAdmin exists yet (sole owner lock).
     """
     if SuperAdmin.query.first():
-        flash("Super admin already exists. Please log in.", "warning")
+        flash("The platform owner account already exists. Kindly sign in.", "warning")
         return redirect(url_for('super.super_login'))
 
     if request.method == 'GET':
         return render_template('super_signup.html')
 
     if not check_rate_limit('super_signup', max_requests=5, window_seconds=300):
-        return render_template('super_signup.html', error="Too many attempts. Please wait a few minutes.")
+        return render_template('super_signup.html', error="Too many attempts. Kindly wait a few minutes and try again.")
 
     full_name = (request.form.get('full_name') or '').strip()
     email = (request.form.get('email') or '').strip().lower()
@@ -42,21 +42,21 @@ def super_signup():
 
     expected_key = (os.environ.get('SUPER_SETUP_KEY') or '').strip()
     if not expected_key:
-        return render_template('super_signup.html', error="SUPER_SETUP_KEY is not configured on the server.")
+        return render_template('super_signup.html', error="Setting up this account is not available on this server.")
     if not hmac.compare_digest(setup_key, expected_key):
-        return render_template('super_signup.html', error="Invalid setup key.")
+        return render_template('super_signup.html', error="The setup key is not correct.")
 
     if not all([full_name, email, password, confirm]):
-        return render_template('super_signup.html', error="All fields are required.")
+        return render_template('super_signup.html', error="Kindly fill in all the fields.")
 
     if password != confirm:
-        return render_template('super_signup.html', error="Passwords do not match.")
+        return render_template('super_signup.html', error="The two passwords do not match.")
 
     if len(password) < 8:
-        return render_template('super_signup.html', error="Password must be at least 8 characters.")
+        return render_template('super_signup.html', error="Your password must have at least 8 characters.")
 
     if SuperAdmin.query.filter_by(email=email).first():
-        return render_template('super_signup.html', error="Email already registered.")
+        return render_template('super_signup.html', error="This email address is already registered.")
 
     admin = SuperAdmin(
         full_name=full_name,
@@ -67,7 +67,7 @@ def super_signup():
     db.session.commit()
 
     login_user('super', admin)
-    flash("Platform owner account created.", "success")
+    flash("The platform owner account has been created.", "success")
     return redirect(url_for('super.super_dashboard'))
 
 
@@ -80,17 +80,17 @@ def super_login():
         return render_template('super_login.html')
 
     if not check_rate_limit('super_login', max_requests=10, window_seconds=60):
-        return render_template('super_login.html', error="Too many login attempts. Please wait a minute.")
+        return render_template('super_login.html', error="Too many login attempts. Kindly wait a minute and try again.")
 
     email = (request.form.get('email') or '').strip().lower()
     password = request.form.get('password') or ''
 
     if not email or not password:
-        return render_template('super_login.html', error="Email and password required.")
+        return render_template('super_login.html', error="Kindly enter your email address and password.")
 
     admin = SuperAdmin.query.filter(db.func.lower(SuperAdmin.email) == email).first()
     if not admin or not check_password_hash(admin.password_hash, password):
-        return render_template('super_login.html', error="Invalid email or password.")
+        return render_template('super_login.html', error="The email address or password is not correct.")
 
     admin.last_login = utcnow()
     db.session.commit()
@@ -184,17 +184,17 @@ def super_dashboard():
 @bp.route('/api/super/members/<int:member_id>/toggle', methods=['POST'])
 def super_toggle_member(member_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     member = db.session.get(Member, member_id)
     if not member:
-        return jsonify({"error": "Member not found"}), 404
+        return jsonify({"error": "We could not find that member."}), 404
 
     member.is_active = not bool(member.is_active)
     db.session.commit()
     status = "activated" if member.is_active else "deactivated"
     return jsonify({
-        "message": f"Member {member.full_name} {status}.",
+        "message": f"{member.full_name}’s account has been {status}.",
         "is_active": member.is_active
     }), 200
 
@@ -202,11 +202,11 @@ def super_toggle_member(member_id):
 @bp.route('/api/super/members/<int:member_id>', methods=['PUT'])
 def super_edit_member(member_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     member = db.session.get(Member, member_id)
     if not member:
-        return jsonify({"error": "Member not found"}), 404
+        return jsonify({"error": "We could not find that member."}), 404
 
     data = request.get_json() or {}
     full_name = (data.get('full_name') or '').strip()
@@ -217,14 +217,14 @@ def super_edit_member(member_id):
     address = (data.get('residential_address') or '').strip()
 
     if not all([full_name, email, phone]):
-        return jsonify({"error": "Name, email and phone are required"}), 400
+        return jsonify({"error": "Kindly fill in the name, email address and phone number."}), 400
 
     other = Member.query.filter(Member.email == email, Member.id != member_id).first()
     if other:
-        return jsonify({"error": "Email already in use by another member"}), 400
+        return jsonify({"error": "Another member is already using that email address."}), 400
     other = Member.query.filter(Member.phone_number == phone, Member.id != member_id).first()
     if other:
-        return jsonify({"error": "Phone already in use by another member"}), 400
+        return jsonify({"error": "Another member is already using that phone number."}), 400
 
     member.full_name = full_name
     member.email = email
@@ -244,39 +244,39 @@ def super_edit_member(member_id):
         member.password_hash = generate_password_hash(new_pw)
 
     db.session.commit()
-    return jsonify({"message": f"Member {member.full_name} updated."}), 200
+    return jsonify({"message": f"{member.full_name}’s details have been updated."}), 200
 
 
 @bp.route('/api/super/members/<int:member_id>', methods=['DELETE'])
 def super_delete_member(member_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     member = db.session.get(Member, member_id)
     if not member:
-        return jsonify({"error": "Member not found"}), 404
+        return jsonify({"error": "We could not find that member."}), 404
 
     name = member.full_name
     from ..services.erasure import erase_member
     erase_member(member, keep_financial_records=False)
 
-    return jsonify({"message": f"Member {name} permanently deleted."}), 200
+    return jsonify({"message": f"{name}’s account has been deleted."}), 200
 
 
 @bp.route('/api/super/admins/<int:admin_id>/toggle', methods=['POST'])
 def super_toggle_admin(admin_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     rep = db.session.get(OrgRep, admin_id)
     if not rep:
-        return jsonify({"error": "Admin not found"}), 404
+        return jsonify({"error": "We could not find that executive."}), 404
 
     rep.is_active = not bool(rep.is_active)
     db.session.commit()
     status = "activated" if rep.is_active else "deactivated"
     return jsonify({
-        "message": f"Admin {rep.full_name} ({rep.ref_code}) {status}.",
+        "message": f"{rep.full_name}’s account has been {status}.",
         "is_active": rep.is_active
     }), 200
 
@@ -284,11 +284,11 @@ def super_toggle_admin(admin_id):
 @bp.route('/api/super/admins/<int:admin_id>', methods=['PUT'])
 def super_edit_admin(admin_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     rep = db.session.get(OrgRep, admin_id)
     if not rep:
-        return jsonify({"error": "Admin not found"}), 404
+        return jsonify({"error": "We could not find that executive."}), 404
 
     data = request.get_json() or {}
     full_name = (data.get('full_name') or '').strip()
@@ -299,11 +299,11 @@ def super_edit_admin(admin_id):
     org_type = (data.get('org_type') or '').strip()
 
     if not all([full_name, email, phone]):
-        return jsonify({"error": "Name, email and phone are required"}), 400
+        return jsonify({"error": "Kindly fill in the name, email address and phone number."}), 400
 
     other = OrgRep.query.filter(OrgRep.email == email, OrgRep.id != admin_id).first()
     if other:
-        return jsonify({"error": "Email already in use by another admin"}), 400
+        return jsonify({"error": "Another executive is already using that email address."}), 400
 
     rep.full_name = full_name
     rep.email = email
@@ -323,17 +323,17 @@ def super_edit_admin(admin_id):
         rep.password_hash = generate_password_hash(new_pw)
 
     db.session.commit()
-    return jsonify({"message": f"Admin {rep.full_name} updated."}), 200
+    return jsonify({"message": f"{rep.full_name}’s details have been updated."}), 200
 
 
 @bp.route('/api/super/admins/<int:admin_id>', methods=['DELETE'])
 def super_delete_admin(admin_id):
     if not require_super_admin():
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     rep = db.session.get(OrgRep, admin_id)
     if not rep:
-        return jsonify({"error": "Admin not found"}), 404
+        return jsonify({"error": "We could not find that executive."}), 404
 
     name = rep.full_name
     ref = rep.ref_code
@@ -370,11 +370,11 @@ def super_delete_admin(admin_id):
 
     extra = ""
     if not successor:
-        extra = f" (No admins left for {ref} — the organization has no executives.)"
+        extra = f" Please note that the organisation ({ref}) now has no executives."
     elif was_primary:
-        extra = f" Primary role passed to {successor.full_name}."
+        extra = f" {successor.full_name} is now the main executive."
 
-    return jsonify({"message": f"Admin {name} deleted.{extra}"}), 200
+    return jsonify({"message": f"{name}’s account has been deleted.{extra}"}), 200
 
 
 @bp.route('/super/users')

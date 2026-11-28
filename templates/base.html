@@ -1,18 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" class="{% block html_class %}dark{% endblock %}">
+<html lang="en" class="{% block html_class %}{% endblock %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Clearyx{% endblock %}</title>
-    <meta name="description" content="{% block description %}Clearyx — transparent dues, payments, receipts and elections for organizations.{% endblock %}">
-    <meta name="theme-color" content="#020617">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <meta name="description" content="{% block description %}Clearyx — dues, payments, receipts and elections your members can trust.{% endblock %}">
+    <meta name="theme-color" content="#F5F2EA">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}?v={{ asset_version }}" type="image/svg+xml">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ asset_version }}">
     <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}?v={{ asset_version }}"></script>
     <script src="{{ url_for('static', filename='clearyx.js') }}?v={{ asset_version }}"></script>
     {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}">
+<body class="{% block body_class %}min-h-screen{% endblock %}">
 {% block content %}{% endblock %}
+{% include 'partials/flashes.html' %}
+<script>document.addEventListener('DOMContentLoaded', () => window.lucide && lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }));</script>
 </body>
 </html>
