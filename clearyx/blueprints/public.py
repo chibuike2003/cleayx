@@ -98,7 +98,7 @@ def serve_protected_proof(filename):
     rep = get_active_rep()
     super_admin = require_super_admin()
     if not (rep or super_admin):
-        return jsonify({"error": "Authentication required to view proof documents"}), 401
+        return jsonify({"error": "Kindly sign in as an executive to view this document."}), 401
 
     safe_name = os.path.basename(filename)
     owner_ref = _proof_document_ref_code(safe_name)
@@ -123,7 +123,7 @@ def qr_code():
     import segno
     data = (request.args.get('data') or '').strip()
     if not data.startswith(request.host_url) or len(data) > 500:
-        return jsonify({'error': 'QR codes can only be generated for this site.'}), 400
+        return jsonify({'error': 'That link cannot be used here.'}), 400
     buf = io.BytesIO()
     segno.make(data, error='m').save(buf, kind='svg', scale=6, border=2, dark='#0f172a', light='#ffffff')
     return Response(buf.getvalue(), mimetype='image/svg+xml',
@@ -144,7 +144,7 @@ def healthz():
 @bp.route('/api/lookup-bank', methods=['GET'])
 def lookup_bank():
     if not check_rate_limit('lookup_bank', max_requests=20, window_seconds=60):
-        return jsonify({"matched_banks": [], "error": "Rate limit exceeded. Try again in a moment."}), 429
+        return jsonify({"matched_banks": [], "error": "Too many requests. Kindly wait a moment and try again."}), 429
 
     acc_no = (request.args.get('account_number') or '').strip()
     if not is_valid_nuban(acc_no):
@@ -180,33 +180,33 @@ def lookup_bank():
 @bp.route('/api/lookup-custom-bank', methods=['GET'])
 def lookup_custom_bank():
     if not check_rate_limit('lookup_custom_bank', max_requests=25, window_seconds=60):
-        return jsonify({"error": "Rate limit exceeded. Try again in a moment."}), 429
+        return jsonify({"error": "Too many requests. Kindly wait a moment and try again."}), 429
 
     acc_no = (request.args.get('account_number') or '').strip()
     bank_name = (request.args.get('bank_name') or '').strip().lower()
     if not bank_name or not is_valid_nuban(acc_no):
-        return jsonify({"error": "A 10-digit account number and bank name are required."}), 400
+        return jsonify({"error": "Kindly enter the 10-digit account number and choose the bank."}), 400
     if not paystack.is_configured():
-        return jsonify({"error": "Bank lookup is not configured; enter the account name manually"}), 400
+        return jsonify({"error": "We could not confirm the account name automatically. Kindly type it in yourself."}), 400
 
     try:
         bank_code = paystack.resolve_bank_code(bank_name)
         if not bank_code:
-            return jsonify({"error": "No bank matching that name was found."}), 404
+            return jsonify({"error": "We could not find that bank. Kindly choose it from the list."}), 404
         name, err = paystack.resolve_account(acc_no, bank_code)
         if name:
             return jsonify({"account_name": name})
         return jsonify({"error": err}), 400
     except Exception as e:
         current_app.logger.error(f"Paystack custom verification error: {e}")
-        return jsonify({"error": "Server error processing lookup"}), 500
+        return jsonify({"error": "We could not confirm the account name just now. Kindly type it in yourself."}), 500
 
 
 @bp.route('/api/election/<int:election_id>/results', methods=['GET'])
 def get_election_results(election_id):
     election = db.session.get(Election, election_id)
     if not election:
-        return jsonify({"error": "Election not found"}), 404
+        return jsonify({"error": "We could not find that election."}), 404
 
     rep = get_active_rep()
     member = get_active_member()
@@ -217,7 +217,7 @@ def get_election_results(election_id):
         member and Membership.query.filter_by(member_id=member.id, ref_code=election.ref_code, status='ACTIVE').first()
     )
     if not (is_executive or is_member):
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"error": "Your session has ended. Kindly sign in again."}), 401
 
     # Secret-ballot mode: members only see tallies once the election is closed.
     sealed = bool(election.hide_live_results) and election.status == 'ACTIVE' and not is_executive

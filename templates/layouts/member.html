@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block body_class %}bg-paper min-h-screen{% endblock %}
+{% block content %}
+{% set active = self.active() | trim %}
+<header class="no-print sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur">
+    <div class="page flex items-center justify-between h-16 gap-4">
+        <div class="flex items-center gap-8">
+            {% include 'partials/wordmark.html' with context %}
+            <nav class="hidden md:flex items-center gap-1 text-[14px]">
+                <a href="/members/dashboard" class="btn-ghost {{ 'bg-paper-200 text-ink' if active == 'home' }}">Home</a>
+                {% block member_nav %}{% endblock %}
+            </nav>
+        </div>
+        {% if member %}
+        <div class="flex items-center gap-2">
+            {% block member_actions %}{% endblock %}
+            <details class="relative">
+                <summary class="list-none cursor-pointer flex items-center gap-2.5 rounded-full pl-1 pr-3 h-10 hover:bg-paper-200 transition-colors">
+                    {% if member.picture_filename %}<img src="/media/{{ member.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-line">
+                    {% else %}<span class="w-8 h-8 rounded-full bg-paper-200 border border-line flex items-center justify-center font-serif">{{ member.full_name[:1] }}</span>{% endif %}
+                    <span class="hidden sm:block text-[14px] font-medium">{{ member.full_name.split(' ')[0] }}</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-ink-500"></i>
+                </summary>
+                <div class="absolute right-0 mt-2 w-60 card p-2 z-50">
+                    <div class="px-3 py-2 border-b border-line mb-1">
+                        <p class="text-[14px] font-medium truncate">{{ member.full_name }}</p>
+                        <p class="text-[12px] muted truncate">{{ member.email }}</p>
+                    </div>
+                    <a href="/members/dashboard" class="side-link"><i data-lucide="home"></i>Home</a>
+                    <a href="/members/dashboard#profile" class="side-link" onclick="window.openProfileModal && (event.preventDefault(), openProfileModal())"><i data-lucide="user-round"></i>Profile and privacy</a>
+                    <a href="/members/contact-admin" class="side-link"><i data-lucide="message-square"></i>Write to the executives</a>
+                    <a href="/members/logout" class="side-link text-brick-600"><i data-lucide="log-out"></i>Sign out</a>
+                </div>
+            </details>
+        </div>
+        {% endif %}
+    </div>
+</header>
+<main class="page py-10 lg:py-14">
+    {% block main %}{% endblock %}
+</main>
+{% endblock %}
+{% block active %}{% endblock %}

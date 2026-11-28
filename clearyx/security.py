@@ -32,7 +32,7 @@ def client_ip():
 def password_error(password):
     """Return a user-facing error if the password is too weak, else None."""
     if len(password or '') < config.MIN_PASSWORD_LENGTH:
-        return f"Password must be at least {config.MIN_PASSWORD_LENGTH} characters."
+        return f"Your password must have at least {config.MIN_PASSWORD_LENGTH} characters."
     return None
 
 
@@ -160,7 +160,7 @@ def enforce_same_origin_for_unsafe_methods():
     parsed = urlparse(source)
     if parsed.netloc and parsed.netloc != request.host:
         if request.path.startswith('/api/'):
-            return jsonify({'error': 'Cross-site request blocked.'}), 403
+            return jsonify({'error': 'This request could not be completed. Kindly refresh the page and try again.'}), 403
         abort(403)
     return None
 

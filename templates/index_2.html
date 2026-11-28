@@ -1,577 +1,367 @@
-{% extends 'base.html' %}
-{% block title %}Executive Dashboard — Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
+{% extends 'layouts/admin.html' %}
+{% block title %}Overview, {{ rep.org_name }} | Clearyx{% endblock %}
+{% block active %}overview{% endblock %}
 {% block head %}
     <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}?v={{ asset_version }}"></script>
     <script src="{{ url_for('static', filename='vendor/html2pdf.bundle.min.js') }}?v={{ asset_version }}"></script>
 {% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
-                C
-            </div>
-            <div>
-                <span class="font-extrabold text-white text-lg tracking-tight">Clearyx Admin</span>
-                <span class="ml-2 text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-mono border border-slate-700">Ref: {{ rep.ref_code }}</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-3 flex-wrap">
-            <a href="/admin/dues" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i> Dues & Fines
-            </a>
-            <a href="/admin/elections" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="vote" class="w-4 h-4 text-indigo-400"></i> Elections
-            </a>
-            <a href="/admin/members" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i> Members ({{ member_count if member_count is defined else 0 }})
-                {% if pending_members_count is defined and pending_members_count > 0 %}
-                <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded-full text-[10px] font-mono">{{ pending_members_count }}</span>
-                {% endif %}
-            </a>
-            <a href="/admin/messages" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700/60 transition">
-                <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i> Messages
-                {% if pending_messages_count is defined and pending_messages_count > 0 %}
-                <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded-full text-[10px] font-mono">{{ pending_messages_count }}</span>
-                {% endif %}
-            </a>
-            <a href="/logout" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-rose-400 font-mono transition">
-                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
-            </a>
-        </div>
-    </nav>
+{% block main %}
+{% set first_name = rep.full_name.split(' ')[0] %}
 
-    <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
-        <!-- Header Banner -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800/80 pb-6">
-            <div>
-                <h1 class="text-2xl font-bold text-white tracking-tight">Welcome back, {{ rep.full_name }}</h1>
-                <p class="text-xs text-slate-400 font-mono mt-1">{{ rep.position_held }} • {{ rep.org_name }} ({{ rep.org_type }})</p>
+<header class="page-head">
+    <div class="space-y-3">
+        <p class="eyebrow">{{ rep.org_name }} · {{ rep.position_held }}</p>
+        <h1 class="page-title">Good day, {{ first_name }}.</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openInviteQrModal()" class="btn-ghost"><i data-lucide="qr-code"></i>Joining link</button>
+        <button onclick="openInviteModal()" class="btn-secondary"><i data-lucide="user-plus"></i>Invite executive</button>
+        <button onclick="openExpenseModal()" class="btn-primary"><i data-lucide="plus"></i>Record expense</button>
+    </div>
+</header>
+
+{% if audit_chain_broken_at %}
+<div class="alert-danger mb-8"><i data-lucide="shield-alert"></i>
+    <p><strong class="font-semibold">Your record of actions has been tampered with.</strong> One or more entries were changed outside Clearyx. Kindly contact the Clearyx team immediately.</p>
+</div>
+{% endif %}
+
+{% if pending_account_request %}
+<section class="card mb-8 overflow-hidden border-ochre-100">
+    <div class="flex flex-col lg:flex-row">
+        <div class="flex-1 p-6 sm:p-7 space-y-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="badge-warning">Needs a second executive</span>
+                <span class="text-[13px] muted">Requested by {{ pending_account_request.requested_by.full_name }}</span>
             </div>
-            <div class="flex items-center gap-2.5 flex-wrap">
-                <button onclick="openInviteModal()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg transition">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i> Add Co-Admin
-                </button>
-                <button onclick="openExpenseModal()" class="inline-flex items-center gap-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold text-xs px-3.5 py-2.5 rounded-xl transition">
-                    <i data-lucide="trending-down" class="w-4 h-4 text-rose-400"></i> Log Expense
-                </button>
-                <a href="/admin/dues" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3.5 py-2.5 rounded-xl border border-slate-700/60 transition">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i> Manage Dues
-                </a>
-                <button onclick="openInviteQrModal()" class="inline-flex items-center gap-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 font-bold text-xs px-3.5 py-2.5 rounded-xl transition">
-                    <i data-lucide="qr-code" class="w-4 h-4 text-indigo-400"></i> Join Link & QR
-                </button>
-                <button onclick="toggleFinancialTransparency()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-mono font-bold border transition {{ 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' if rep.share_financials_with_members else 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white' }}" title="Allow active members to view read-only treasury summary">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> Member Transparency: {{ 'ON' if rep.share_financials_with_members else 'OFF' }}
-                </button>
-                <button onclick="toggleDirectoryListing()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-mono font-bold border transition {{ 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' if rep.list_in_directory else 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white' }}" title="List your organization (name and type only) in the member directory">
-                    <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Directory: {{ 'LISTED' if rep.list_in_directory else 'PRIVATE' }}
-                </button>
-                <div class="bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
-                    <span class="text-[10px] uppercase font-mono text-slate-500">Ref</span>
-                    <span class="text-xs font-bold font-mono text-emerald-400" id="ref-code-text">{{ rep.ref_code }}</span>
-                    <button onclick="copyRefCode()" class="text-slate-400 hover:text-white p-1" title="Copy Reference Code">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            </div>
+            <h2 class="card-title">Request to change the bank account</h2>
+            <dl class="grid sm:grid-cols-3 gap-4 text-[14px]">
+                <div><dt class="eyebrow mb-1">New bank</dt><dd>{{ pending_account_request.new_bank_name }}</dd></div>
+                <div><dt class="eyebrow mb-1">Account</dt><dd class="num">{{ pending_account_request.new_account_number }}</dd></div>
+                <div><dt class="eyebrow mb-1">Name</dt><dd>{{ pending_account_request.new_account_name }}</dd></div>
+            </dl>
+            <p class="text-[14px] text-ink-600 italic font-serif">“{{ pending_account_request.purpose_of_change }}”</p>
         </div>
-
-        {% if audit_chain_broken_at %}
-        <div class="bg-rose-500/10 border border-rose-500/40 rounded-xl p-4 text-xs text-rose-300 font-mono flex items-start gap-2">
-            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
-            <span><strong>Audit chain broken</strong> at entry #{{ audit_chain_broken_at }} — an audit record was altered or removed outside the app. Contact platform support.</span>
-        </div>
-        {% endif %}
-
-        {% if pending_account_request %}
-        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5 space-y-3">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase font-mono">
-                    <i data-lucide="alert-circle" class="w-4 h-4"></i> Pending Settlement Bank Change Request
-                </div>
-                <span class="text-[10px] bg-amber-500/20 text-amber-300 font-mono px-2.5 py-1 rounded-full border border-amber-500/30">Requires Dual Consent</span>
-            </div>
-            <div class="text-xs text-slate-300 space-y-1 font-mono">
-                <p><strong>Requested By:</strong> {{ pending_account_request.requested_by.full_name }} ({{ pending_account_request.requested_by.position_held }})</p>
-                <p><strong>Proposed Settlement:</strong> {{ pending_account_request.new_bank_name }} — {{ pending_account_request.new_account_number }} ({{ pending_account_request.new_account_name }})</p>
-                <p><strong>Purpose of Change:</strong> "{{ pending_account_request.purpose_of_change }}"</p>
-                <p><strong>Backing Proof:</strong>
-                    <a href="/uploads/proof/{{ pending_account_request.document_filename }}" target="_blank" class="text-emerald-400 underline hover:text-emerald-300">View Protected Document</a>
-                </p>
-            </div>
-            <div class="pt-2 flex flex-wrap items-center gap-3">
-                {% if pending_account_request.requested_by_id != rep.id %}
-                <button onclick="approveAccountChange({{ pending_account_request.id|tojson }})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-lg inline-flex items-center gap-2">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i> Accept & Update Settlement Account
-                </button>
-                <button onclick="rejectAccountChange({{ pending_account_request.id|tojson }}, false)" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs px-4 py-2 rounded-xl transition inline-flex items-center gap-2">
-                    <i data-lucide="x-circle" class="w-4 h-4"></i> Decline Request
-                </button>
-                {% else %}
-                <span class="text-[11px] text-amber-400/80 italic">Awaiting acceptance from another organization administrator.</span>
-                <button onclick="rejectAccountChange({{ pending_account_request.id|tojson }}, true)" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-[11px] px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Cancel My Request
-                </button>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                <span class="text-[11px] text-slate-400 uppercase font-mono tracking-wider">Total Inflow Collected</span>
-                <p class="text-2xl font-bold font-mono text-emerald-400 mt-2">₦{{ "{:,.2f}".format(total_collected if total_collected is defined else 0.0) }}</p>
-                <p class="text-[10px] text-slate-500 font-mono mt-1">Verified dues, fines & donations</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                <span class="text-[11px] text-slate-400 uppercase font-mono tracking-wider">Total Expenses Logged</span>
-                <p class="text-2xl font-bold font-mono text-rose-400 mt-2">₦{{ "{:,.2f}".format(total_expenses if total_expenses is defined else 0.0) }}</p>
-                <p class="text-[10px] text-slate-500 font-mono mt-1">Net Balance: <span class="text-indigo-400">{{ (net_balance if net_balance is defined else 0)|naira }}</span></p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg relative">
-                <div class="flex justify-between items-start">
-                    <span class="text-[11px] text-slate-400 uppercase font-mono tracking-wider">Settlement Bank</span>
-                    <button onclick="openChangeAccountModal()" class="text-[10px] text-emerald-400 hover:underline font-mono">Edit</button>
-                </div>
-                <p class="text-sm font-bold font-mono text-white mt-2 truncate">{{ rep.bank_name }}</p>
-                <p class="text-xs text-emerald-400 font-mono mt-0.5">{{ rep.account_number }}</p>
-                <p class="text-[10px] text-slate-400 truncate mt-1">{{ rep.account_name }}</p>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                <span class="text-[11px] text-slate-400 uppercase font-mono tracking-wider">Executive Team</span>
-                <p class="text-2xl font-bold font-mono text-indigo-400 mt-2">{{ co_admins|length }} Admin(s)</p>
-                <p class="text-[10px] text-slate-500 font-mono mt-1">{{ member_count if member_count is defined else 0 }} active member(s)</p>
-            </div>
-        </div>
-
-        <!-- Chart & Calculator -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
-                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-400"></i> Account Statement Analytics
-                        </h2>
-                        <p class="text-xs text-slate-400 font-mono mt-0.5">Live inflow vs. recorded organization expenses</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                        <a href="/admin/export/payments.csv" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-[11px] px-2.5 py-1.5 rounded-lg transition" title="Download Itemized Payments CSV">
-                            ⬇ Payments CSV
-                        </a>
-                        <a href="/admin/export/expenses.csv" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-[11px] px-2.5 py-1.5 rounded-lg transition" title="Download Itemized Expenses CSV">
-                            ⬇ Expenses CSV
-                        </a>
-                        <a href="/admin/export/members-standing.csv" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-[11px] px-2.5 py-1.5 rounded-lg transition" title="Download Members Standing CSV">
-                            ⬇ Members CSV
-                        </a>
-                        <button onclick="downloadPDFReport()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-lg">
-                            <i data-lucide="download" class="w-4 h-4"></i> Export PDF Statement
-                        </button>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 text-xs font-mono">
-                    <button onclick="updateChartTimeframe('weekly')" id="tab-weekly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-emerald-400 bg-slate-800 transition">Weekly</button>
-                    <button onclick="updateChartTimeframe('monthly')" id="tab-monthly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Monthly</button>
-                    <button onclick="updateChartTimeframe('quarterly')" id="tab-quarterly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Quarterly</button>
-                    <button onclick="updateChartTimeframe('halfYearly')" id="tab-halfYearly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Half-Yearly</button>
-                    <button onclick="updateChartTimeframe('yearly')" id="tab-yearly" class="timeframe-tab px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">Yearly</button>
-                </div>
-                <div class="relative h-72 w-full">
-                    <canvas id="statementChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4 flex flex-col justify-between">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h2 class="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-mono uppercase">
-                        <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i> Financial Calculator
-                    </h2>
-                    <span id="calc-memory-indicator" class="text-[10px] font-mono text-emerald-400 opacity-0 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">M</span>
-                </div>
-                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-right space-y-1 font-mono">
-                    <div id="calc-history" class="text-[11px] text-slate-500 h-4 truncate"></div>
-                    <div id="calc-display" class="text-2xl font-bold text-emerald-400 truncate tracking-wider">0</div>
-                </div>
-                <div class="grid grid-cols-4 gap-2 text-xs font-mono font-bold">
-                    <button onclick="calcMemory('MC')" class="bg-slate-800/60 hover:bg-slate-800 text-rose-400 p-2.5 rounded-lg transition">MC</button>
-                    <button onclick="calcMemory('MR')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">MR</button>
-                    <button onclick="calcMemory('M+')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">M+</button>
-                    <button onclick="calcMemory('M-')" class="bg-slate-800/60 hover:bg-slate-800 text-indigo-400 p-2.5 rounded-lg transition">M-</button>
-                    <button onclick="clearCalc()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 p-2.5 rounded-lg transition">C</button>
-                    <button onclick="backspaceCalc()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-lg transition">⌫</button>
-                    <button onclick="appendCalc('%')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">%</button>
-                    <button onclick="appendCalc('/')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">÷</button>
-                    <button onclick="appendCalc('7')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">7</button>
-                    <button onclick="appendCalc('8')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">8</button>
-                    <button onclick="appendCalc('9')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">9</button>
-                    <button onclick="appendCalc('*')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">×</button>
-                    <button onclick="appendCalc('4')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">4</button>
-                    <button onclick="appendCalc('5')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">5</button>
-                    <button onclick="appendCalc('6')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">6</button>
-                    <button onclick="appendCalc('-')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">-</button>
-                    <button onclick="appendCalc('1')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">1</button>
-                    <button onclick="appendCalc('2')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">2</button>
-                    <button onclick="appendCalc('3')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">3</button>
-                    <button onclick="appendCalc('+')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-lg transition">+</button>
-                    <button onclick="appendCalc('0')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">0</button>
-                    <button onclick="appendCalc('00')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">00</button>
-                    <button onclick="appendCalc('.')" class="bg-slate-950 hover:bg-slate-800 text-white p-3 rounded-lg border border-slate-800/60 transition">.</button>
-                    <button onclick="executeCalc()" class="bg-emerald-600 hover:bg-emerald-500 text-white p-3 rounded-lg shadow-lg transition">=</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Organization Expenses / Outflow Ledger -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
-                <div>
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider flex items-center gap-2">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-rose-400"></i> Organization Expenditure Ledger
-                    </h2>
-                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">Recorded outflows included in your Account Statement & PDF export</p>
-                </div>
-                <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs px-3 py-1.5 rounded-xl transition">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log New Expense
-                </button>
-            </div>
-            {% if expenses is defined and expenses %}
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs font-mono">
-                    <thead>
-                        <tr class="text-slate-500 uppercase text-[10px] border-b border-slate-800">
-                            <th class="py-2.5 px-3">Date</th>
-                            <th class="py-2.5 px-3">Title & Category</th>
-                            <th class="py-2.5 px-3">Logged By</th>
-                            <th class="py-2.5 px-3">Governance Status</th>
-                            <th class="py-2.5 px-3">Proof</th>
-                            <th class="py-2.5 px-3 text-right">Amount (₦)</th>
-                            <th class="py-2.5 px-3 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% for exp in expenses %}
-                        <tr class="hover:bg-slate-800/30">
-                            <td class="py-2.5 px-3 text-slate-400">{{ exp.spent_at.strftime('%d %b %Y') if exp.spent_at else '' }}</td>
-                            <td class="py-2.5 px-3">
-                                <div class="font-bold text-white font-sans">{{ exp.title }}</div>
-                                <div class="text-[10px] text-slate-400">{{ exp.category }}{% if exp.description %} · {{ exp.description }}{% endif %}</div>
-                            </td>
-                            <td class="py-2.5 px-3 text-slate-400">{{ exp.recorded_by.full_name if exp.recorded_by else 'Admin' }}</td>
-                            <td class="py-2.5 px-3">
-                                {% if exp.status == 'PENDING_APPROVAL' %}
-                                <span class="px-2 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full text-[10px]">Pending Co-Admin</span>
-                                {% elif exp.status == 'PENDING_DELETION' %}
-                                <span class="px-2 py-0.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded-full text-[10px]" title="Requested by {{ exp.deletion_requested_by.full_name if exp.deletion_requested_by else 'an admin' }}">Deletion Pending</span>
-                                {% else %}
-                                <span class="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-[10px]">✓ Verified{% if exp.approved_by %} ({{ exp.approved_by.full_name.split(' ')[0] }}){% endif %}</span>
-                                {% endif %}
-                            </td>
-                            <td class="py-2.5 px-3">
-                                {% if exp.document_filename %}
-                                <a href="/uploads/proof/{{ exp.document_filename }}" target="_blank" class="text-emerald-400 hover:underline">View Receipt</a>
-                                {% else %}
-                                <span class="text-slate-600">—</span>
-                                {% endif %}
-                            </td>
-                            <td class="py-2.5 px-3 text-right font-bold text-rose-400">-₦{{ "{:,.2f}".format(exp.amount) }}</td>
-                            <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-                                {% if exp.status == 'PENDING_APPROVAL' and exp.recorded_by_id != rep.id %}
-                                <button onclick="verifyExpense({{ exp.id }})" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold rounded-lg transition" title="Countersign & Verify Expense">
-                                    ✓ Countersign
-                                </button>
-                                {% endif %}
-                                {% if exp.status == 'PENDING_DELETION' %}
-                                    {% if exp.deletion_requested_by_id != rep.id %}
-                                    <button onclick="deleteExpense({{ exp.id }}, true)" class="px-2 py-1 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold rounded-lg transition" title="Confirm removal">Confirm Delete</button>
-                                    {% endif %}
-                                    <button onclick="cancelExpenseDeletion({{ exp.id }})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold rounded-lg transition">Keep</button>
-                                {% else %}
-                                <button onclick="deleteExpense({{ exp.id }})" class="text-slate-500 hover:text-rose-400 p-1" title="Delete Expense">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="lg:w-72 border-t lg:border-t-0 lg:border-l border-line bg-paper-50 p-6 sm:p-7 flex flex-col justify-center gap-2">
+            <a href="/uploads/proof/{{ pending_account_request.document_filename }}" target="_blank" class="btn-ghost justify-start"><i data-lucide="file-text"></i>View the supporting document</a>
+            {% if pending_account_request.requested_by_id != rep.id %}
+            <button onclick="approveAccountChange({{ pending_account_request.id|tojson }})" class="btn-accent"><i data-lucide="check"></i>Approve change</button>
+            <button onclick="rejectAccountChange({{ pending_account_request.id|tojson }}, false)" class="btn-danger">Decline</button>
             {% else %}
-            <p class="text-xs text-slate-500 font-mono py-3">No organizational expenses logged yet. Click "Log New Expense" to record outflows for your financial statement.</p>
+            <p class="text-[13px] muted">Another executive has to approve this.</p>
+            <button onclick="rejectAccountChange({{ pending_account_request.id|tojson }}, true)" class="btn-danger">Withdraw request</button>
             {% endif %}
-        </div>
-
-        <!-- Executive Team List -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Executive Team</h2>
-                {% if rep.is_primary %}
-                <p class="text-[10px] text-slate-500 font-mono">Use “Make Primary” to hand over ownership</p>
-                {% endif %}
-            </div>
-            <div class="divide-y divide-slate-800/60">
-                {% for admin in co_admins %}
-                <div class="py-3 flex justify-between items-center text-xs gap-3">
-                    <div class="min-w-0">
-                        <p class="font-bold text-white">
-                            {{ admin.full_name }}
-                            {% if admin.is_primary %}
-                            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded ml-2">Primary</span>
-                            {% endif %}
-                        </p>
-                        <p class="text-slate-400 font-mono text-[11px]">{{ admin.email }} • {{ admin.phone_number }}</p>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="font-mono text-slate-300 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700/50">{{ admin.position_held }}</span>
-                        {% if rep.is_primary and not admin.is_primary %}
-                        <button type="button"
-                                onclick='transferPrimary({{ admin.id }}, {{ admin.full_name|tojson }})'
-                                class="text-[10px] text-emerald-400 hover:text-emerald-300 font-mono border border-emerald-500/30 px-2 py-1 rounded-lg hover:bg-emerald-500/10 transition">
-                            Make Primary
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-
-                {% for invite in pending_invites %}
-                <div class="py-3 flex justify-between items-center text-xs">
-                    <div>
-                        <p class="font-bold text-white">{{ invite.full_name }} <span class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded ml-2 font-mono">Invite Pending</span></p>
-                        <p class="text-slate-400 font-mono text-[11px]">{{ invite.email }}</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-mono text-slate-400 bg-slate-800/40 px-3 py-1 rounded-lg">{{ invite.position_held }}</span>
-                        <button type="button" onclick='deleteInvite({{ invite.id }}, {{ invite.full_name|tojson }})' class="text-[10px] text-rose-400 hover:text-rose-300 font-mono border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition">
-                            Cancel
-                        </button>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- Immutable Executive Audit Trail Log -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <div>
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider flex items-center gap-2">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Executive Governance Audit Trail
-                    </h2>
-                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">Tamper-evident log of administrative actions across your executive team</p>
-                </div>
-            </div>
-            {% if audit_logs is defined and audit_logs %}
-            <div class="divide-y divide-slate-800/60 max-h-64 overflow-y-auto text-xs font-mono">
-                {% for log in audit_logs %}
-                <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <span class="px-2 py-0.5 bg-slate-800 text-emerald-400 border border-slate-700 rounded text-[10px] font-bold">{{ log.action }}</span>
-                        <span class="text-white font-sans font-semibold ml-1.5">{{ log.details }}</span>
-                    </div>
-                    <div class="text-[11px] text-slate-500 shrink-0">
-                        {{ log.actor_name }} ({{ log.actor_role }}) · {{ log.created_at.strftime('%d %b %Y, %H:%M') if log.created_at else '' }}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <p class="text-xs text-slate-500 font-mono py-2">No audit trail events recorded yet.</p>
-            {% endif %}
-        </div>
-    </main>
-
-    <!-- Share Direct Join Link & QR Code Modal -->
-    <div id="invite-qr-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
-        <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative text-center space-y-4">
-            <button onclick="closeInviteQrModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <div>
-                <p class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Member Onboarding</p>
-                <h3 class="text-base font-bold text-white mt-0.5">{{ rep.org_name }}</h3>
-                <p class="text-xs text-slate-400 mt-1">Members can scan this QR code or open the link below to join with Reference Code <strong class="text-emerald-400 font-mono">{{ rep.ref_code }}</strong>.</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl inline-block mx-auto">
-                <img id="org-join-qr-img" src="" alt="Join QR Code" class="w-40 h-40">
-            </div>
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
-                <span id="org-join-url-text" class="text-[11px] font-mono text-slate-300 truncate"></span>
-                <button onclick="copyJoinLink()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] rounded-lg shrink-0">Copy Link</button>
-            </div>
         </div>
     </div>
+</section>
+{% endif %}
 
-    <!-- PDF template -->
-    <div id="pdf-report-template" class="hidden bg-white text-slate-900 p-8 font-sans space-y-6">
-        <div class="flex justify-between items-center border-b pb-4">
+{# KPI ledger strip #}
+<section class="card grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line mb-8">
+    <div class="stat">
+        <span class="stat-label">Money received</span>
+        <span class="stat-value">{{ total_collected|naira }}</span>
+        <span class="stat-note">Dues, fines &amp; donations</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Spent</span>
+        <span class="stat-value">{{ total_expenses|naira }}</span>
+        <span class="stat-note">Recorded expenses</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Net balance</span>
+        <span class="stat-value {{ 'text-brick-600' if net_balance < 0 else 'text-accent-600' }}">{{ net_balance|naira }}</span>
+        <span class="stat-note">What is left</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Members</span>
+        <span class="stat-value">{{ member_count }}</span>
+        <span class="stat-note">{% if pending_members_count %}<a href="/admin/members" class="link">{{ pending_members_count }} awaiting approval</a>{% else %}Active members{% endif %}</span>
+    </div>
+</section>
+
+{# Statement chart #}
+<section class="card mb-8">
+    <div class="card-head">
+        <div>
+            <h2 class="card-title">Statement</h2>
+            <p class="text-[14px] muted mt-1">Money received compared with money spent.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded bg-paper-200 p-1 text-[13px]" role="tablist">
+                {% for key, label in [('weekly','Week'), ('monthly','Month'), ('quarterly','Quarter'), ('halfYearly','Half-year'), ('yearly','Year')] %}
+                <button onclick="updateChartTimeframe('{{ key }}')" id="tab-{{ key }}" class="timeframe-tab px-3 h-7 rounded-[4px] font-medium transition {{ 'bg-white text-ink shadow-card' if loop.first else 'text-ink-500' }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <details class="relative">
+                <summary class="btn-secondary btn-sm list-none cursor-pointer"><i data-lucide="download"></i>Download</summary>
+                <div class="absolute right-0 mt-2 w-56 card p-1.5 z-20 text-[14px]">
+                    <button onclick="downloadPDFReport()" class="side-link w-full"><i data-lucide="file-text"></i>Statement (PDF)</button>
+                    <a href="/admin/export/payments.csv" class="side-link"><i data-lucide="sheet"></i>Payments (CSV)</a>
+                    <a href="/admin/export/expenses.csv" class="side-link"><i data-lucide="sheet"></i>Expenses (CSV)</a>
+                    <a href="/admin/export/members-standing.csv" class="side-link"><i data-lucide="sheet"></i>Member standing (CSV)</a>
+                </div>
+            </details>
+            <button onclick="openCalcModal()" class="btn-icon" title="Calculator"><i data-lucide="calculator"></i></button>
+        </div>
+    </div>
+    <div class="p-6 sm:p-7"><div class="relative h-72"><canvas id="statementChart"></canvas></div></div>
+</section>
+
+<div class="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
+    {# Expenditure ledger #}
+    <section class="card overflow-hidden">
+        <div class="card-head">
             <div>
-                <h1 class="text-xl font-bold text-slate-900 uppercase tracking-tight">Clearyx Account Statement</h1>
-                <p class="text-xs text-slate-500 font-mono">{{ rep.org_name }} • Financial Statement Report</p>
+                <h2 class="card-title">Expenses</h2>
+                <p class="text-[14px] muted mt-1">Every expense needs the signature of a second executive.</p>
             </div>
-            <div class="text-right font-mono text-xs text-slate-600">
-                <p><strong>Generated:</strong> <span id="pdf-date"></span></p>
-                <p><strong>Ref Code:</strong> {{ rep.ref_code }}</p>
-            </div>
+            <button onclick="openExpenseModal()" class="btn-secondary btn-sm"><i data-lucide="plus"></i>Record expense</button>
         </div>
-        <div class="grid grid-cols-3 gap-4 font-mono text-xs">
-            <div class="p-3 bg-slate-50 border rounded-lg">
-                <p class="text-slate-500">View Mode</p>
-                <p id="pdf-timeframe-label" class="text-sm font-bold text-slate-900 uppercase">Weekly Report</p>
-            </div>
-            <div class="p-3 bg-slate-50 border rounded-lg">
-                <p class="text-slate-500">Total Dues Inflow</p>
-                <p id="pdf-total-inflow" class="text-sm font-bold text-emerald-600">₦0.00</p>
-            </div>
-            <div class="p-3 bg-slate-50 border rounded-lg">
-                <p class="text-slate-500">Net Balance</p>
-                <p id="pdf-net-balance" class="text-sm font-bold text-indigo-600">₦0.00</p>
-            </div>
-        </div>
-        <div class="space-y-2">
-            <h3 class="text-sm font-bold text-slate-800 uppercase font-mono">Statement Details</h3>
-            <table class="w-full border-collapse text-xs text-left font-mono">
-                <thead>
-                    <tr class="bg-slate-100 border-b text-slate-700">
-                        <th class="p-2 border">Period</th>
-                        <th class="p-2 border">Inflow / Dues (₦)</th>
-                        <th class="p-2 border">Expenses (₦)</th>
-                        <th class="p-2 border">Net Balance (₦)</th>
-                    </tr>
-                </thead>
-                <tbody id="pdf-table-body" class="divide-y"></tbody>
+        {% if expenses %}
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Expense</th><th>Status</th><th class="text-right">Amount</th><th></th></tr></thead>
+                <tbody>
+                {% for exp in expenses %}
+                <tr>
+                    <td class="text-ink-500 whitespace-nowrap num">{{ exp.spent_at.strftime('%d %b %Y') if exp.spent_at else '' }}</td>
+                    <td>
+                        <p class="font-medium">{{ exp.title }}</p>
+                        <p class="text-[13px] muted">{{ exp.category }}{% if exp.description %} · {{ exp.description }}{% endif %} · by {{ exp.recorded_by.full_name if exp.recorded_by else 'Admin' }}{% if exp.document_filename %} · <a href="/uploads/proof/{{ exp.document_filename }}" target="_blank" class="link">receipt</a>{% endif %}</p>
+                    </td>
+                    <td>
+                        {% if exp.status == 'PENDING_APPROVAL' %}<span class="badge-warning">Awaiting second signature</span>
+                        {% elif exp.status == 'PENDING_DELETION' %}<span class="badge-danger" title="Requested by {{ exp.deletion_requested_by.full_name if exp.deletion_requested_by else 'an executive' }}">Removal requested</span>
+                        {% else %}<span class="badge-success" title="{{ ('Signed by ' ~ exp.approved_by.full_name) if exp.approved_by else '' }}">Approved</span>{% endif %}
+                    </td>
+                    <td class="amount font-medium">−{{ exp.amount|naira }}</td>
+                    <td class="text-right whitespace-nowrap">
+                        {% if exp.status == 'PENDING_APPROVAL' and exp.recorded_by_id != rep.id %}
+                        <button onclick="verifyExpense({{ exp.id }})" class="btn-accent btn-sm">Sign</button>
+                        {% endif %}
+                        {% if exp.status == 'PENDING_DELETION' %}
+                            {% if exp.deletion_requested_by_id != rep.id %}<button onclick="deleteExpense({{ exp.id }}, true)" class="btn-danger btn-sm">Confirm removal</button>{% endif %}
+                            <button onclick="cancelExpenseDeletion({{ exp.id }})" class="btn-ghost btn-sm">Keep</button>
+                        {% else %}
+                            <button onclick="deleteExpense({{ exp.id }}, false, {{ 'true' if (exp.status == 'VERIFIED' and co_admins|length > 1) else 'false' }})" class="btn-icon" title="Remove expense"><i data-lucide="trash-2"></i></button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
             </table>
         </div>
-        <div class="pt-8 border-t text-[10px] text-slate-400 font-mono text-center">
-            Certified Executive Statement • Generated via Clearyx Financial Management System
-        </div>
-    </div>
+        {% else %}
+        <div class="empty"><i data-lucide="notebook-pen"></i><strong>No expenses yet</strong><p>Record your first expense and it will appear on the statement.</p></div>
+        {% endif %}
+    </section>
 
-    <!-- Log Expense Modal -->
-    <div id="expense-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
-        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
-            <button onclick="closeExpenseModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-base font-bold text-white mb-1">Log Organization Expense</h3>
-            <p class="text-xs text-slate-400 mb-4">Record an organizational expenditure for the executive financial statement.</p>
-            <form onsubmit="submitExpense(event)" class="space-y-3" enctype="multipart/form-data">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Expense Title</label>
-                    <input type="text" id="exp_title" required placeholder="e.g. AGM Venue & Sound System" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Category</label>
-                        <select id="exp_category" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            <option value="Events & Logistics">Events & Logistics</option>
-                            <option value="Welfare & Grants">Welfare & Grants</option>
-                            <option value="Operations & Admin">Operations & Admin</option>
-                            <option value="Projects & Capital">Projects & Capital</option>
-                            <option value="General">General</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Amount (₦)</label>
-                        <input type="number" step="0.01" min="1" id="exp_amount" required placeholder="50000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Notes / Voucher Ref (Optional)</label>
-                    <textarea id="exp_description" rows="2" placeholder="Paid to vendor invoice #104..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Receipt / Invoice Proof (Optional)</label>
-                    <input type="file" id="exp_document" accept=".png,.jpg,.jpeg,.pdf" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400 focus:outline-none focus:border-emerald-500">
-                </div>
-                <div class="pt-3 border-t border-slate-800 flex justify-end gap-3">
-                    <button type="button" onclick="closeExpenseModal()" class="text-xs text-slate-400 hover:text-white">Cancel</button>
-                    <button type="submit" id="submit-exp-btn" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 px-5 rounded-xl text-xs transition">Save Expense</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <div class="space-y-8">
+        {# Settlement account #}
+        <section class="card card-pad space-y-5">
+            <div class="flex items-start justify-between">
+                <p class="eyebrow">Organisation’s bank account</p>
+                <button onclick="openChangeAccountModal()" class="text-[13px] link">Change</button>
+            </div>
+            <div>
+                <p class="font-serif text-[22px] leading-tight">{{ rep.bank_name }}</p>
+                <p class="num text-[18px] tracking-wider mt-1">{{ rep.account_number }}</p>
+                <p class="text-[13px] muted mt-1">{{ rep.account_name }}</p>
+            </div>
+            <p class="text-[13px] muted border-t border-line pt-4">Members’ payments go straight into this account through Paystack. To change it, a second executive must approve.</p>
+        </section>
 
-    <!-- Change Account Modal -->
-    <div id="change-account-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
-        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
-            <button onclick="closeChangeAccountModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-base font-bold text-white mb-1">Request Bank Account Update</h3>
-            <p class="text-xs text-slate-400 mb-4">Updates require supporting pictorial documentation and consent from a co-admin.</p>
-            <form onsubmit="submitAccountChangeRequest(event)" class="space-y-3" enctype="multipart/form-data" novalidate>
-                <div>
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="block text-[11px] font-bold uppercase text-slate-300 font-mono">New Account Number</label>
-                        <span id="bank-verify-status" class="text-[10px] font-mono text-slate-500"></span>
-                    </div>
-                    <input type="text" id="new_account_number" maxlength="10" placeholder="Enter 10-digit NUBAN" oninput="onChangeAccountNumberInput()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono">
+        {# Settings #}
+        <section class="card">
+            <div class="list">
+                <div class="list-row">
+                    <div class="max-w-[220px]"><p class="text-[14px] font-medium">Show accounts to members</p><p class="text-[13px] muted">Members can see a summary of money in and money out.</p></div>
+                    <button onclick="toggleFinancialTransparency()" role="switch" aria-checked="{{ 'true' if rep.share_financials_with_members else 'false' }}" class="relative w-11 h-6 rounded-full transition-colors {{ 'bg-accent-600' if rep.share_financials_with_members else 'bg-ink-300' }}">
+                        <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {{ 'translate-x-5' if rep.share_financials_with_members }}"></span></button>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Bank</label>
-                    <select id="new_bank_select" onchange="onChangeBankSelect()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                        <option value="" disabled selected>Enter account number first</option>
-                    </select>
-                    <input type="hidden" id="new_bank_name" value="">
+                <div class="list-row">
+                    <div class="max-w-[220px]"><p class="text-[14px] font-medium">List in the directory</p><p class="text-[13px] muted">Show your organisation’s name so members can find it. Bank details are never shown.</p></div>
+                    <button onclick="toggleDirectoryListing()" role="switch" aria-checked="{{ 'true' if rep.list_in_directory else 'false' }}" class="relative w-11 h-6 rounded-full transition-colors {{ 'bg-accent-600' if rep.list_in_directory else 'bg-ink-300' }}">
+                        <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {{ 'translate-x-5' if rep.list_in_directory }}"></span></button>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">New Account Name</label>
-                    <input type="text" id="new_account_name" placeholder="Detected after bank is selected (or type manually)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono">
+                <div class="list-row">
+                    <div><p class="text-[14px] font-medium">Reference code</p><p class="text-[13px] muted">Members use this code to join.</p></div>
+                    <button onclick="copyRefCode()" class="btn-secondary btn-sm"><span id="ref-code-text" class="ref">{{ rep.ref_code }}</span><i data-lucide="copy"></i></button>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Purpose of Change</label>
-                    <textarea id="purpose_of_change" rows="2" placeholder="e.g. Transitioning to new executive board bank account" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Backing Document / Image Proof</label>
-                    <input type="file" id="document" accept=".png,.jpg,.jpeg,.pdf" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400 focus:outline-none focus:border-emerald-500">
-                </div>
-                <div id="change-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono"></div>
-                <div class="pt-3 border-t border-slate-800 flex justify-end gap-3">
-                    <button type="button" onclick="closeChangeAccountModal()" class="text-xs text-slate-400 hover:text-white">Cancel</button>
-                    <button type="submit" id="submit-change-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-5 rounded-xl text-xs transition">Submit Request</button>
-                </div>
-            </form>
-        </div>
-    </div>
+            </div>
+        </section>
 
-    <!-- Invite Modal -->
-    <div id="invite-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4">
-        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
-            <button onclick="closeInviteModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-base font-bold text-white mb-1">Add Organization Admin</h3>
-            <p class="text-xs text-slate-400 mb-4">An invitation email will be dispatched with a link to setup password access.</p>
-            <form onsubmit="sendAdminInvite(event)" class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Full Name</label>
-                    <input type="text" id="invite_fullname" required placeholder="e.g. Jane Doe" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Email Address</label>
-                    <input type="email" id="invite_email" required placeholder="admin@organization.org" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Phone Number</label>
-                    <input type="tel" id="invite_phone" required placeholder="+234 800 000 0000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Position Held</label>
-                    <input type="text" id="invite_position" required placeholder="e.g. Vice President, Assistant Secretary" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div class="pt-3 border-t border-slate-800 flex justify-end gap-3">
-                    <button type="button" onclick="closeInviteModal()" class="text-xs text-slate-400 hover:text-white">Cancel</button>
-                    <button type="submit" id="submit-invite-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-5 rounded-xl text-xs transition">Send Invite Email</button>
-                </div>
-            </form>
+        {# Executive team #}
+        <section class="card">
+            <div class="card-head"><h2 class="card-title">Executive team</h2><button onclick="openInviteModal()" class="btn-icon" title="Invite executive"><i data-lucide="user-plus"></i></button></div>
+            <ul class="list">
+                {% for admin in co_admins %}
+                <li class="list-row">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-9 h-9 shrink-0 rounded-full bg-paper-200 border border-line flex items-center justify-center font-serif">{{ admin.full_name[:1] }}</span>
+                        <div class="min-w-0">
+                            <p class="text-[14px] font-medium truncate">{{ admin.full_name }}{% if admin.id == rep.id %} <span class="muted font-normal">(you)</span>{% endif %}</p>
+                            <p class="text-[13px] muted truncate">{{ admin.position_held }}</p>
+                        </div>
+                    </div>
+                    {% if admin.is_primary %}<span class="badge-ink badge-plain">Main executive</span>
+                    {% elif rep.is_primary %}<button onclick='transferPrimary({{ admin.id }}, {{ admin.full_name|tojson }})' class="btn-ghost btn-sm">Make main executive</button>{% endif %}
+                </li>
+                {% endfor %}
+                {% for invite in pending_invites %}
+                <li class="list-row">
+                    <div class="min-w-0">
+                        <p class="text-[14px] font-medium truncate">{{ invite.full_name }}</p>
+                        <p class="text-[13px] muted truncate">{{ invite.position_held }}, invitation sent</p>
+                    </div>
+                    <button onclick='deleteInvite({{ invite.id }}, {{ invite.full_name|tojson }})' class="btn-ghost btn-sm text-brick-600">Cancel</button>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+
+{# Audit trail #}
+<section class="card mt-8">
+    <div class="card-head">
+        <div><h2 class="card-title">Record of actions</h2><p class="text-[14px] muted mt-1">A permanent record of everything your executives do on Clearyx.</p></div>
+        <span class="{{ 'badge-danger' if audit_chain_broken_at else 'badge-success' }}">{{ 'Tampered with' if audit_chain_broken_at else 'Intact' }}</span>
+    </div>
+    {% if audit_logs %}
+    <ol class="list max-h-[420px] overflow-y-auto">
+        {% for log in audit_logs %}
+        <li class="px-6 sm:px-7 py-4 grid sm:grid-cols-[180px_1fr_auto] gap-x-6 gap-y-1 items-baseline">
+            <span class="text-[13px] font-medium text-ink-700">{{ log.action|action_label }}</span>
+            <span class="text-[14px]">{{ log.details }}</span>
+            <span class="text-[13px] muted whitespace-nowrap">{{ log.actor_name }} · {{ log.created_at.strftime('%d %b, %H:%M') if log.created_at else '' }}</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <div class="empty"><i data-lucide="scroll"></i><strong>Nothing recorded yet</strong><p>Actions taken by your executives will be listed here.</p></div>
+    {% endif %}
+</section>
+
+{# ───────────── Modals ───────────── #}
+<div id="invite-qr-modal" class="modal hidden" onclick="if(event.target===this) closeInviteQrModal()">
+    <div class="modal-panel sm:max-w-sm text-center">
+        <div class="modal-head"><h3 class="modal-title">Joining link for members</h3><button onclick="closeInviteQrModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <p class="text-[14px] muted">Members can scan this code or open the link to join <strong class="text-ink font-medium">{{ rep.org_name }}</strong>. You may share it on your WhatsApp group.</p>
+            <div class="inline-flex p-4 border border-line rounded-lg bg-white"><img id="org-join-qr-img" src="" alt="Join QR code" class="w-44 h-44"></div>
+            <div class="flex items-center gap-2 inset text-left"><span id="org-join-url-text" class="ref truncate flex-1"></span><button onclick="copyJoinLink()" class="btn-primary btn-sm">Copy</button></div>
         </div>
     </div>
+</div>
+
+<div id="calc-modal" class="modal hidden" onclick="if(event.target===this) closeCalcModal()">
+    <div class="modal-panel sm:max-w-xs">
+        <div class="modal-head"><h3 class="modal-title">Calculator</h3><span id="calc-memory-indicator" class="badge-neutral badge-plain opacity-0">M</span><button onclick="closeCalcModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="inset text-right">
+                <div id="calc-history" class="text-[12px] muted h-4 truncate"></div>
+                <div id="calc-display" class="figure text-[34px] truncate">0</div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-[15px]">
+                {% for key, label, kind in [('MC','MC','m'),('MR','MR','m'),('M+','M+','m'),('M-','M−','m'),
+                    ('C','C','c'),('BK','⌫','c'),('%','%','o'),('/','÷','o'),
+                    ('7','7','n'),('8','8','n'),('9','9','n'),('*','×','o'),
+                    ('4','4','n'),('5','5','n'),('6','6','n'),('-','−','o'),
+                    ('1','1','n'),('2','2','n'),('3','3','n'),('+','+','o'),
+                    ('0','0','n'),('00','00','n'),('.','.','n'),('=','=','e')] %}
+                {% if kind == 'm' %}<button onclick="calcMemory('{{ key }}')" class="h-11 rounded text-[13px] text-ink-500 hover:bg-paper-200">{{ label }}</button>
+                {% elif key == 'C' %}<button onclick="clearCalc()" class="h-11 rounded text-brick-600 hover:bg-brick-50">{{ label }}</button>
+                {% elif key == 'BK' %}<button onclick="backspaceCalc()" class="h-11 rounded text-ink-600 hover:bg-paper-200">{{ label }}</button>
+                {% elif kind == 'e' %}<button onclick="executeCalc()" class="h-11 rounded bg-ink text-paper-50 hover:bg-ink-800">{{ label }}</button>
+                {% elif kind == 'o' %}<button onclick="appendCalc('{{ key }}')" class="h-11 rounded bg-paper-200 text-accent-600 hover:bg-paper-300">{{ label }}</button>
+                {% else %}<button onclick="appendCalc('{{ key }}')" class="h-11 rounded border border-line num hover:bg-paper-50">{{ label }}</button>{% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="expense-modal" class="modal hidden" onclick="if(event.target===this) closeExpenseModal()">
+    <form onsubmit="submitExpense(event)" class="modal-panel" enctype="multipart/form-data">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Expenses</p><h3 class="modal-title">Record an expense</h3></div><button type="button" onclick="closeExpenseModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="field"><label class="label" for="exp_title">What was the money spent on?</label><input type="text" id="exp_title" required class="input" placeholder="Hall and public address system for the AGM"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="exp_category">Category</label>
+                    <select id="exp_category" class="input">
+                        <option value="Events & Logistics">Events &amp; logistics</option>
+                        <option value="Welfare & Grants">Welfare &amp; grants</option>
+                        <option value="Operations & Admin">Operations &amp; admin</option>
+                        <option value="Projects & Capital">Projects &amp; capital</option>
+                        <option value="General">General</option>
+                    </select></div>
+                <div class="field"><label class="label" for="exp_amount">Amount (₦)</label><input type="number" step="0.01" min="1" id="exp_amount" required class="input num" placeholder="50,000"></div>
+            </div>
+            <div class="field"><label class="label" for="exp_description">Notes <span class="muted font-normal">(optional)</span></label><textarea id="exp_description" rows="2" class="input" placeholder="Paid to Mr Bello, invoice no. 104"></textarea></div>
+            <div class="field"><label class="label" for="exp_document">Receipt or invoice <span class="muted font-normal">(optional)</span></label><input type="file" id="exp_document" accept=".png,.jpg,.jpeg,.pdf" class="input"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeExpenseModal()" class="btn-ghost">Cancel</button><button type="submit" id="submit-exp-btn" class="btn-primary">Save expense</button></div>
+    </form>
+</div>
+
+<div id="change-account-modal" class="modal hidden" onclick="if(event.target===this) closeChangeAccountModal()">
+    <form onsubmit="submitAccountChangeRequest(event)" class="modal-panel" enctype="multipart/form-data" novalidate>
+        <div class="modal-head"><div><p class="eyebrow mb-1">Needs a second executive</p><h3 class="modal-title">Change the bank account</h3></div><button type="button" onclick="closeChangeAccountModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <div class="field">
+                <div class="flex items-baseline justify-between"><label class="label" for="new_account_number">New account number</label><span id="bank-verify-status" class="text-[12px] muted"></span></div>
+                <input type="text" id="new_account_number" maxlength="10" inputmode="numeric" class="input num tracking-wider" placeholder="10-digit account number" oninput="onChangeAccountNumberInput()">
+            </div>
+            <div class="field"><label class="label" for="new_bank_select">Bank</label>
+                <select id="new_bank_select" onchange="onChangeBankSelect()" class="input"><option value="" disabled selected>Type the account number first</option></select>
+                <input type="hidden" id="new_bank_name" value=""></div>
+            <div class="field"><label class="label" for="new_account_name">Account name</label><input type="text" id="new_account_name" class="input" placeholder="Filled in by the bank, or type it"></div>
+            <div class="field"><label class="label" for="purpose_of_change">Reason for the change</label><textarea id="purpose_of_change" rows="2" class="input" placeholder="New account opened by the incoming executive"></textarea></div>
+            <div class="field"><label class="label" for="document">Supporting document</label><input type="file" id="document" accept=".png,.jpg,.jpeg,.pdf" class="input"><p class="hint">For example, the minutes of the meeting that approved it, or a letter from the bank (PNG, JPG or PDF).</p></div>
+            <div id="change-error" class="hidden alert-danger"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeChangeAccountModal()" class="btn-ghost">Cancel</button><button type="submit" id="submit-change-btn" class="btn-primary">Submit request</button></div>
+    </form>
+</div>
+
+<div id="invite-modal" class="modal hidden" onclick="if(event.target===this) closeInviteModal()">
+    <form onsubmit="sendAdminInvite(event)" class="modal-panel">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Executive team</p><h3 class="modal-title">Invite an executive</h3></div><button type="button" onclick="closeInviteModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <p class="text-[14px] muted">They will receive an email to choose a password. The invitation is valid for 7 days.</p>
+            <div class="field"><label class="label" for="invite_fullname">Full name</label><input type="text" id="invite_fullname" required class="input" placeholder="Ngozi Eze"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="invite_email">Email</label><input type="email" id="invite_email" required class="input"></div>
+                <div class="field"><label class="label" for="invite_phone">Phone</label><input type="tel" id="invite_phone" required class="input"></div>
+            </div>
+            <div class="field"><label class="label" for="invite_position">Position</label><input type="text" id="invite_position" required class="input" placeholder="Vice Chairman"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeInviteModal()" class="btn-ghost">Cancel</button><button type="submit" id="submit-invite-btn" class="btn-primary">Send invitation</button></div>
+    </form>
+</div>
+
+{# Printable statement (rendered to PDF) #}
+<div id="pdf-report-template" class="hidden bg-white text-ink p-10 font-sans space-y-6">
+    <div class="flex justify-between items-end border-b border-ink pb-4">
+        <div><p class="eyebrow">Statement of account</p><h1 class="font-serif text-[28px] mt-1">{{ rep.org_name }}</h1></div>
+        <div class="text-right text-[12px] text-ink-600"><p>Generated <span id="pdf-date"></span></p><p class="ref">{{ rep.ref_code }}</p></div>
+    </div>
+    <div class="grid grid-cols-3 gap-4 text-[12px]">
+        <div class="border border-line p-3"><p class="eyebrow">Period</p><p id="pdf-timeframe-label" class="font-semibold mt-1">Weekly</p></div>
+        <div class="border border-line p-3"><p class="eyebrow">Money received</p><p id="pdf-total-inflow" class="font-semibold mt-1">₦0.00</p></div>
+        <div class="border border-line p-3"><p class="eyebrow">Net balance</p><p id="pdf-net-balance" class="font-semibold mt-1">₦0.00</p></div>
+    </div>
+    <table class="w-full border-collapse text-[12px]">
+        <thead><tr class="bg-paper-100"><th class="p-2 border text-left">Period</th><th class="p-2 border text-right">Received (₦)</th><th class="p-2 border text-right">Expenses (₦)</th><th class="p-2 border text-right">Net (₦)</th></tr></thead>
+        <tbody id="pdf-table-body"></tbody>
+    </table>
+    <p class="pt-6 border-t border-line text-[11px] text-ink-500 text-center">Statement of account prepared with Clearyx</p>
+</div>
 
     <script>
+        function notifyError(msg) { showToast(msg, 'error', 6500); }
         const accountData = {{ analytics_data | tojson if analytics_data is defined else '{}' }};
         let activeTimeframe = 'weekly';
         let statementChart = null;
@@ -579,24 +369,31 @@
         function initChart() {
             const ctx = document.getElementById('statementChart').getContext('2d');
             const data = accountData[activeTimeframe] || { labels: [], inflow: [], outflow: [] };
+            const ink = '#6B685E', grid = 'rgba(22,21,15,0.06)';
+            const font = { family: 'Inter, system-ui, sans-serif', size: 12 };
             statementChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels: data.labels,
                     datasets: [
-                        { label: 'Inflow / Dues (₦)', data: data.inflow, backgroundColor: 'rgba(16,185,129,0.85)', borderColor: '#10b981', borderWidth: 1, borderRadius: 6 },
-                        { label: 'Expenses (₦)', data: data.outflow, backgroundColor: 'rgba(244,63,94,0.85)', borderColor: '#f43f5e', borderWidth: 1, borderRadius: 6 }
+                        { label: 'Received', data: data.inflow, backgroundColor: '#1E4D3B', borderRadius: 3, maxBarThickness: 28 },
+                        { label: 'Spent', data: data.outflow, backgroundColor: '#C9B79C', borderRadius: 3, maxBarThickness: 28 }
                     ]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: { labels: { color: '#94a3b8', font: { family: 'monospace', size: 11 } } },
-                        tooltip: { callbacks: { label: c => c.dataset.label + ': ₦' + c.parsed.y.toLocaleString() } }
+                        legend: { position: 'bottom', align: 'start', labels: { color: '#45443B', font, boxWidth: 10, boxHeight: 10, useBorderRadius: true, borderRadius: 2, padding: 18 } },
+                        tooltip: {
+                            backgroundColor: '#16150F', titleColor: '#F5F2EA', bodyColor: '#E0D9C8', padding: 12, cornerRadius: 6,
+                            titleFont: { ...font, weight: '600' }, bodyFont: font, boxPadding: 4,
+                            callbacks: { label: c => ' ' + c.dataset.label + ': ₦' + c.parsed.y.toLocaleString(undefined, { minimumFractionDigits: 2 }) }
+                        }
                     },
                     scales: {
-                        x: { ticks: { color: '#94a3b8', font: { family: 'monospace', size: 10 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
-                        y: { ticks: { color: '#94a3b8', font: { family: 'monospace', size: 10 }, callback: v => '₦' + (v >= 1000 ? (v/1000) + 'k' : v) }, grid: { color: 'rgba(51,65,85,0.3)' } }
+                        x: { ticks: { color: ink, font }, grid: { display: false }, border: { color: '#E2DDD0' } },
+                        y: { ticks: { color: ink, font, callback: v => '₦' + (v >= 1000000 ? (v / 1000000) + 'M' : v >= 1000 ? (v / 1000) + 'k' : v) }, grid: { color: grid }, border: { display: false } }
                     }
                 }
             });
@@ -605,11 +402,11 @@
         function updateChartTimeframe(tf) {
             activeTimeframe = tf;
             document.querySelectorAll('.timeframe-tab').forEach(btn => {
-                btn.classList.remove('text-emerald-400', 'bg-slate-800');
-                btn.classList.add('text-slate-400');
+                btn.classList.remove('bg-white', 'text-ink', 'shadow-card');
+                btn.classList.add('text-ink-500');
             });
             const activeBtn = document.getElementById('tab-' + tf);
-            if (activeBtn) { activeBtn.classList.add('text-emerald-400', 'bg-slate-800'); activeBtn.classList.remove('text-slate-400'); }
+            if (activeBtn) { activeBtn.classList.add('bg-white', 'text-ink', 'shadow-card'); activeBtn.classList.remove('text-ink-500'); }
             const tfData = accountData[tf] || { labels: [], inflow: [], outflow: [] };
             statementChart.data.labels = tfData.labels;
             statementChart.data.datasets[0].data = tfData.inflow;
@@ -617,22 +414,27 @@
             statementChart.update();
         }
 
+        function fmtNaira(v) {
+            const n = Number(v) || 0;
+            return (n < 0 ? '-' : '') + '₦' + Math.abs(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         function downloadPDFReport() {
             const reportTemplate = document.getElementById('pdf-report-template');
             const tfData = accountData[activeTimeframe] || { labels: [], inflow: [], outflow: [] };
             document.getElementById('pdf-date').innerText = new Date().toLocaleDateString();
-            document.getElementById('pdf-timeframe-label').innerText = activeTimeframe.toUpperCase() + ' ACCOUNT REPORT';
+            document.getElementById('pdf-timeframe-label').innerText = ({ weekly: 'This week', monthly: 'This month', quarterly: 'This year, by quarter', halfYearly: 'This year, by half', yearly: 'Last four years' })[activeTimeframe] || activeTimeframe;
             let totalInflow = tfData.inflow.reduce((a,b)=>a+b,0);
             let totalOutflow = tfData.outflow.reduce((a,b)=>a+b,0);
-            document.getElementById('pdf-total-inflow').innerText = '₦' + totalInflow.toLocaleString();
-            document.getElementById('pdf-net-balance').innerText = '₦' + (totalInflow-totalOutflow).toLocaleString();
+            document.getElementById('pdf-total-inflow').innerText = fmtNaira(totalInflow);
+            document.getElementById('pdf-net-balance').innerText = fmtNaira(totalInflow - totalOutflow);
             const tbody = document.getElementById('pdf-table-body');
             tbody.innerHTML = '';
             tfData.labels.forEach((label,i) => {
                 const net = tfData.inflow[i] - tfData.outflow[i];
                 const row = document.createElement('tr');
                 const safeLabel = String(label ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                row.innerHTML = `<td class="p-2 border">${safeLabel}</td><td class="p-2 border text-emerald-600">₦${tfData.inflow[i].toLocaleString()}</td><td class="p-2 border text-rose-600">₦${tfData.outflow[i].toLocaleString()}</td><td class="p-2 border font-bold">₦${net.toLocaleString()}</td>`;
+                row.innerHTML = `<td class="p-2 border">${safeLabel}</td><td class="p-2 border text-right">${fmtNaira(tfData.inflow[i])}</td><td class="p-2 border text-right">${fmtNaira(tfData.outflow[i])}</td><td class="p-2 border text-right font-semibold">${fmtNaira(net)}</td>`;
                 tbody.appendChild(row);
             });
             reportTemplate.classList.remove('hidden');
@@ -647,12 +449,44 @@
         }
         function clearCalc() { calcExpression = ''; document.getElementById('calc-display').innerText = '0'; document.getElementById('calc-history').innerText = ''; }
         function backspaceCalc() { calcExpression = calcExpression.slice(0,-1); document.getElementById('calc-display').innerText = calcExpression || '0'; }
+        // Safe arithmetic evaluator (+ − × ÷, unary minus, parentheses). No eval/Function, so it works
+        // under the Content-Security-Policy and can never run arbitrary code.
+        function evaluateArithmetic(expr) {
+            const tokens = expr.match(/\d+(?:\.\d+)?|\.\d+|[-+*/()]/g) || [];
+            if (tokens.join('') !== expr.replace(/\s+/g, '')) throw new Error('Invalid expression');
+            let pos = 0;
+            const peek = () => tokens[pos];
+            const take = () => tokens[pos++];
+            function factor() {
+                const t = take();
+                if (t === '-') return -factor();
+                if (t === '+') return factor();
+                if (t === '(') { const v = sum(); if (take() !== ')') throw new Error('Unbalanced'); return v; }
+                const n = parseFloat(t);
+                if (Number.isNaN(n)) throw new Error('Invalid number');
+                return n;
+            }
+            function product() {
+                let v = factor();
+                while (peek() === '*' || peek() === '/') { const op = take(); const r = factor(); v = op === '*' ? v * r : v / r; }
+                return v;
+            }
+            function sum() {
+                let v = product();
+                while (peek() === '+' || peek() === '-') { const op = take(); const r = product(); v = op === '+' ? v + r : v - r; }
+                return v;
+            }
+            const value = sum();
+            if (pos !== tokens.length) throw new Error('Trailing input');
+            return value;
+        }
+
         function executeCalc() {
             try {
                 const sanitized = calcExpression.replace(/%/g, '/100');
                 if (!/^[0-9+\-*/.() ]+$/.test(sanitized)) throw new Error('Invalid expression');
                 document.getElementById('calc-history').innerText = calcExpression + ' =';
-                let result = Function('"use strict"; return (' + sanitized + ')')();
+                let result = evaluateArithmetic(sanitized);
                 if (!isFinite(result)) throw new Error('Math error');
                 calcExpression = String(result);
                 document.getElementById('calc-display').innerText = Number(result).toLocaleString();
@@ -679,7 +513,7 @@
         async function submitExpense(e) {
             e.preventDefault();
             const btn = document.getElementById('submit-exp-btn');
-            btn.disabled = true; btn.innerText = "Saving...";
+            btn.disabled = true; btn.innerText = "Saving…";
             const formData = new FormData();
             formData.append('title', document.getElementById('exp_title').value.trim());
             formData.append('category', document.getElementById('exp_category').value);
@@ -690,18 +524,18 @@
             try {
                 const res = await fetch('/api/admin/expenses/create', { method: 'POST', body: formData });
                 const data = await res.json();
-                if (res.ok) { location.reload(); }
-                else alert(data.error || "Failed to log expense.");
-            } catch (err) { alert("Server error."); }
-            finally { btn.disabled = false; btn.innerText = "Save Expense"; }
+                if (res.ok) { toastAndReload(data.message || 'Saved.'); }
+                else notifyError(data.error || "Failed to log expense.");
+            } catch (err) { notifyError("Sorry, something went wrong. Kindly try again."); }
+            finally { btn.disabled = false; btn.innerText = "Save expense"; }
         }
 
         async function cancelExpenseDeletion(id) {
             try {
                 const res = await fetch('/api/admin/expenses/cancel-deletion/' + id, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Could not cancel.', 'error');
-            } catch (err) { showToast('Server error.', 'error'); }
+                if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Sorry, that could not be done. Kindly try again.', 'error');
+            } catch (err) { showToast('Sorry, something went wrong. Kindly try again.', 'error'); }
         }
 
         async function toggleDirectoryListing() {
@@ -709,37 +543,39 @@
                 const res = await fetch('/api/admin/toggle-directory-listing', { method: 'POST' });
                 const data = await res.json();
                 if (res.ok) toastAndReload(data.message); else showToast(data.error || 'Could not update listing.', 'error');
-            } catch (err) { showToast('Server error.', 'error'); }
+            } catch (err) { showToast('Sorry, something went wrong. Kindly try again.', 'error'); }
         }
 
-        async function deleteExpense(id, confirming) {
-            const prompt = confirming ? "Confirm permanent removal of this expense from the organization statement?" : "Remove this expense record from the organization statement? Verified expenses need a second admin to confirm.";
-            if (!confirm(prompt)) return;
+        async function deleteExpense(id, confirming, needsSecondSignature) {
+            const dialog = needsSecondSignature
+                ? { title: 'Request deletion?', message: 'This expense has already been approved, so another executive must agree before it is removed from the statement.', confirmLabel: 'Request deletion' }
+                : { title: 'Delete this expense?', message: confirming ? 'You are agreeing to a fellow executive’s request. The expense will be removed from the statement permanently.' : 'It will be removed from the statement permanently.', confirmLabel: 'Delete expense' };
+            if (!(await confirmDialog({ ...dialog, tone: 'danger' }))) return;
             try {
                 const res = await fetch('/api/admin/expenses/delete/' + id, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message || "Expense deleted.") : location.reload();
-                else alert(data.error || "Failed to delete expense.");
-            } catch (err) { alert("Server error."); }
+                if (res.ok) toastAndReload(data.message || "Expense deleted.");
+                else notifyError(data.error || "Failed to delete expense.");
+            } catch (err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         async function verifyExpense(id) {
-            if (!confirm("Countersign and verify this organizational expenditure for the official statement?")) return;
+            if (!(await confirmDialog({ title: 'Sign this expense?', message: 'By signing, you confirm that this expense is genuine and should appear on the statement of account.', confirmLabel: 'Yes, sign' }))) return;
             try {
                 const res = await fetch('/api/admin/expenses/verify/' + id, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || "Could not verify expense.");
-            } catch (err) { alert("Server error."); }
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || "Could not verify expense.");
+            } catch (err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         async function toggleFinancialTransparency() {
             try {
                 const res = await fetch('/api/admin/toggle-financial-transparency', { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) window.toastAndReload ? toastAndReload(data.message) : location.reload();
-                else alert(data.error || "Failed to toggle transparency.");
-            } catch (err) { alert("Server error."); }
+                if (res.ok) toastAndReload(data.message);
+                else notifyError(data.error || "Failed to toggle transparency.");
+            } catch (err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         function openInviteQrModal() {
@@ -753,7 +589,7 @@
         }
         function copyJoinLink() {
             const url = document.getElementById('org-join-url-text').innerText;
-            navigator.clipboard.writeText(url).then(() => window.showToast ? showToast("Copied direct member join link!") : alert("Copied: " + url));
+            navigator.clipboard.writeText(url).then(() => showToast("Joining link copied"));
         }
 
         let changeMatchedBanks = [], changeVerifyTimeout = null;
@@ -777,24 +613,24 @@
             const statusEl = document.getElementById('bank-verify-status');
             const bankSelect = document.getElementById('new_bank_select');
             if (accNo.length !== 10) return;
-            statusEl.className = "text-[10px] font-mono text-amber-400"; statusEl.innerText = "Detecting banks...";
+            statusEl.className = "text-[12px] font-medium text-ochre-600"; statusEl.innerText = "Checking with the banks…";
             bankSelect.innerHTML = '<option value="" disabled selected>Looking up...</option>';
             try {
                 const res = await fetch('/api/lookup-bank?account_number=' + accNo);
                 const data = await res.json();
                 changeMatchedBanks = data.matched_banks || [];
                 if (changeMatchedBanks.length === 0) {
-                    statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "No bank matched";
+                    statusEl.className = "text-[12px] font-medium text-brick-600"; statusEl.innerText = "No bank found";
                     bankSelect.innerHTML = '<option value="" disabled selected>No matching bank found</option><option value="__manual__">Enter bank name manually</option>';
                     return;
                 }
-                statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = changeMatchedBanks.length + ' bank(s) found';
+                statusEl.className = "text-[12px] font-medium text-accent-600"; statusEl.innerText = changeMatchedBanks.length + ' bank(s) found';
                 bankSelect.innerHTML = '<option value="" disabled selected>Select your bank</option>';
                 changeMatchedBanks.forEach((b,idx) => { const opt = document.createElement('option'); opt.value = String(idx); opt.textContent = b.bank_name; bankSelect.appendChild(opt); });
-                const manualOpt = document.createElement('option'); manualOpt.value = '__manual__'; manualOpt.textContent = 'Other bank (enter manually)'; bankSelect.appendChild(manualOpt);
+                const manualOpt = document.createElement('option'); manualOpt.value = '__manual__'; manualOpt.textContent = 'Another bank (type the name)'; bankSelect.appendChild(manualOpt);
                 if (changeMatchedBanks.length === 1) { bankSelect.value = '0'; onChangeBankSelect(); }
             } catch(err) {
-                statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Lookup error";
+                statusEl.className = "text-[12px] font-medium text-brick-600"; statusEl.innerText = "Could not check the account";
                 bankSelect.innerHTML = '<option value="" disabled selected>Lookup failed — try again</option>';
             }
         }
@@ -810,8 +646,8 @@
                 if (!manualInput) {
                     manualInput = document.createElement('input');
                     manualInput.type = 'text'; manualInput.id = 'new_bank_manual';
-                    manualInput.placeholder = 'Type bank name e.g. Access Bank';
-                    manualInput.className = 'w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500';
+                    manualInput.placeholder = 'Type the bank name, e.g. Access Bank';
+                    manualInput.className = 'input mt-2';
                     manualInput.oninput = function() { bankNameInput.value = this.value.trim(); resolveChangeManualBank(); };
                     bankSelect.parentElement.appendChild(manualInput);
                 }
@@ -826,7 +662,7 @@
             if (isNaN(idx) || !changeMatchedBanks[idx]) { bankNameInput.value = ''; nameInput.value = ''; return; }
             const bank = changeMatchedBanks[idx];
             bankNameInput.value = bank.bank_name; nameInput.value = bank.account_name;
-            statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = "Verified";
+            statusEl.className = "text-[12px] font-medium text-accent-600"; statusEl.innerText = "Account confirmed";
         }
         async function resolveChangeManualBank() {
             const accNo = document.getElementById('new_account_number').value.trim();
@@ -834,13 +670,13 @@
             const nameInput = document.getElementById('new_account_name');
             const statusEl = document.getElementById('bank-verify-status');
             if (accNo.length !== 10 || bankName.length < 3) return;
-            statusEl.className = "text-[10px] font-mono text-amber-400"; statusEl.innerText = "Verifying...";
+            statusEl.className = "text-[12px] font-medium text-ochre-600"; statusEl.innerText = "Checking…";
             try {
                 const res = await fetch('/api/lookup-custom-bank?account_number=' + accNo + '&bank_name=' + encodeURIComponent(bankName));
                 const data = await res.json();
-                if (res.ok && data.account_name) { nameInput.value = data.account_name; statusEl.className = "text-[10px] font-mono text-emerald-400"; statusEl.innerText = "Verified"; }
-                else { nameInput.value = ''; statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Not found — enter name manually"; }
-            } catch(err) { statusEl.className = "text-[10px] font-mono text-rose-400"; statusEl.innerText = "Lookup error"; }
+                if (res.ok && data.account_name) { nameInput.value = data.account_name; statusEl.className = "text-[12px] font-medium text-accent-600"; statusEl.innerText = "Account confirmed"; }
+                else { nameInput.value = ''; statusEl.className = "text-[12px] font-medium text-brick-600"; statusEl.innerText = "Not found. Kindly type the account name."; }
+            } catch(err) { statusEl.className = "text-[12px] font-medium text-brick-600"; statusEl.innerText = "Could not check the account"; }
         }
         function showChangeError(msg) { const errEl = document.getElementById('change-error'); errEl.innerText = msg; errEl.classList.remove('hidden'); }
 
@@ -854,13 +690,13 @@
             const accName = document.getElementById('new_account_name').value.trim();
             const purpose = document.getElementById('purpose_of_change').value.trim();
             const docFile = document.getElementById('document').files[0];
-            if (!accNo || accNo.length !== 10) { showChangeError("Enter a valid 10-digit account number."); return; }
-            if (!bankName) { showChangeError("Please select or enter a bank."); return; }
-            if (!accName) { showChangeError("Account name is required."); return; }
-            if (!purpose) { showChangeError("Purpose of change is required."); return; }
-            if (!docFile) { showChangeError("Please upload a proof document (PNG, JPG, or PDF)."); return; }
+            if (!accNo || accNo.length !== 10) { showChangeError("Kindly enter a valid 10-digit account number."); return; }
+            if (!bankName) { showChangeError("Kindly select the bank or type its name."); return; }
+            if (!accName) { showChangeError("Kindly enter the account name."); return; }
+            if (!purpose) { showChangeError("Kindly state the reason for the change."); return; }
+            if (!docFile) { showChangeError("Kindly upload a supporting document (PNG, JPG or PDF)."); return; }
             const btn = document.getElementById('submit-change-btn');
-            btn.innerText = "Submitting..."; btn.disabled = true;
+            btn.innerText = "Submitting…"; btn.disabled = true;
             const formData = new FormData();
             formData.append('new_bank_name', bankName);
             formData.append('new_account_number', accNo);
@@ -870,37 +706,37 @@
             try {
                 const res = await fetch('/api/request-account-change', { method: 'POST', body: formData });
                 const data = await res.json();
-                if (res.ok) { alert(data.message); location.reload(); }
+                if (res.ok) { toastAndReload(data.message); }
                 else showChangeError(data.error || "Failed to submit request.");
-            } catch(err) { showChangeError("Server error."); }
-            finally { btn.innerText = "Submit Request"; btn.disabled = false; }
+            } catch(err) { showChangeError("Sorry, something went wrong. Kindly try again."); }
+            finally { btn.innerText = "Submit request"; btn.disabled = false; }
         }
 
         async function approveAccountChange(requestId) {
-            if (!confirm("Are you sure you want to accept and apply these bank details across the entire organization?")) return;
+            if (!(await confirmDialog({ title: 'Approve the new bank account?', message: 'From now on, members’ payments will go into the new account. Kindly make sure you have checked the supporting document.', confirmLabel: 'Approve change' }))) return;
             try {
                 const res = await fetch(`/api/approve-account-change/${requestId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) { alert(data.message); location.reload(); }
-                else alert(data.error || "Failed to approve request.");
-            } catch(err) { alert("Server error."); }
+                if (res.ok) { toastAndReload(data.message); }
+                else notifyError(data.error || "Failed to approve request.");
+            } catch(err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         async function rejectAccountChange(requestId, isSelf) {
-            const msg = isSelf ? "Cancel your pending bank account change request?" : "Decline this bank account change request?";
-            if (!confirm(msg)) return;
+            const msg = isSelf ? "Withdraw your request to change the bank account?" : "Decline the request to change the bank account?";
+            if (!(await confirmDialog({ title: msg, message: 'The current bank account will remain in use.', confirmLabel: isSelf ? 'Withdraw request' : 'Decline', tone: 'danger' }))) return;
             try {
                 const res = await fetch(`/api/reject-account-change/${requestId}`, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok) { alert(data.message); location.reload(); }
-                else alert(data.error || "Failed to decline request.");
-            } catch(err) { alert("Server error."); }
+                if (res.ok) { toastAndReload(data.message); }
+                else notifyError(data.error || "Failed to decline request.");
+            } catch(err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         async function sendAdminInvite(e) {
             e.preventDefault();
             const btn = document.getElementById('submit-invite-btn');
-            btn.innerText = "Sending..."; btn.disabled = true;
+            btn.innerText = "Sending…"; btn.disabled = true;
             const payload = {
                 full_name: document.getElementById('invite_fullname').value,
                 email: document.getElementById('invite_email').value,
@@ -910,31 +746,30 @@
             try {
                 const res = await fetch('/api/invite-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 const data = await res.json();
-                if (res.ok) { alert(data.message); location.reload(); }
-                else alert(data.error || 'Failed to send invite.');
-            } catch(err) { alert('Server error.'); }
-            finally { btn.innerText = "Send Invite Email"; btn.disabled = false; }
+                if (res.ok) { toastAndReload(data.message); }
+                else notifyError(data.error || 'Failed to send invite.');
+            } catch(err) { notifyError('Sorry, something went wrong. Kindly try again.'); }
+            finally { btn.innerText = "Send invitation"; btn.disabled = false; }
         }
 
         function copyRefCode() {
             const code = document.getElementById('ref-code-text').innerText;
-            navigator.clipboard.writeText(code).then(() => window.showToast ? showToast(`Copied Reference Code: ${code}`) : alert(`Copied Reference Code: ${code}`));
+            navigator.clipboard.writeText(code).then(() => showToast(`Reference code ${code} copied`));
         }
 
         async function deleteInvite(inviteId, name) {
-            if (!confirm("Cancel the pending invite for " + name + "?")) return;
+            if (!(await confirmDialog({ title: `Cancel ${name}’s invitation?`, message: 'Their invitation link will stop working. You may invite them again later.', confirmLabel: 'Cancel invitation', tone: 'danger' }))) return;
             try {
                 const res = await fetch('/api/delete-invite/' + inviteId, { method: 'POST' });
                 const data = await res.json();
                 if (res.ok) {
-                    alert(data.message);
-                    location.reload();
-                } else alert(data.error || "Failed to delete invite.");
-            } catch(err) { alert("Server error."); }
+                    toastAndReload(data.message);
+                } else notifyError(data.error || "Failed to delete invite.");
+            } catch(err) { notifyError("Sorry, something went wrong. Kindly try again."); }
         }
 
         async function transferPrimary(adminId, name) {
-            if (!confirm(`Transfer primary admin role to ${name}?\n\nYou will become a co-admin. Only the new primary can transfer it again.`)) return;
+            if (!(await confirmDialog({ title: `Make ${name} the main executive?`, message: 'You will remain an executive. Only the new main executive can hand the role over again.', confirmLabel: 'Hand over role' }))) return;
             try {
                 const res = await fetch('/api/admin/transfer-primary', {
                     method: 'POST',
@@ -942,10 +777,17 @@
                     body: JSON.stringify({ admin_id: adminId })
                 });
                 const data = await res.json();
-                if (res.ok) { alert(data.message || 'Primary role transferred.'); location.reload(); }
-                else alert(data.error || 'Transfer failed.');
-            } catch(err) { console.error(err); alert('Server error.'); }
+                if (res.ok) { toastAndReload(data.message || 'The role has been handed over.'); }
+                else notifyError(data.error || 'Transfer failed.');
+            } catch(err) { console.error(err); notifyError('Sorry, something went wrong. Kindly try again.'); }
         }
+
+
+        function openCalcModal() { document.getElementById('calc-modal').classList.remove('hidden'); }
+        function closeCalcModal() { document.getElementById('calc-modal').classList.add('hidden'); }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();

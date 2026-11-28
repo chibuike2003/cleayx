@@ -1,44 +1,23 @@
-{% extends 'base.html' %}
-{% block title %}Super Admin Login — Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-6{% endblock %}
-{% block content %}
-    <div class="max-w-md w-full">
-        <div class="text-center mb-8">
-            <div class="w-12 h-12 mx-auto rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xl mb-3">C</div>
-            <h1 class="text-2xl font-extrabold text-white tracking-tight">Super Admin</h1>
-            <p class="text-sm text-slate-400 mt-1">Platform owner access only</p>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            {% if error %}
-            <div class="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-xl">{{ error }}</div>
-            {% endif %}
-            {% with messages = get_flashed_messages(with_categories=true) %}
-              {% if messages %}
-                {% for cat, msg in messages %}
-                <div class="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm p-3 rounded-xl">{{ msg }}</div>
-                {% endfor %}
-              {% endif %}
-            {% endwith %}
-
-            <form method="POST" class="space-y-4">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Email</label>
-                    <input type="email" name="email" required autocomplete="username"
-                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1 font-mono">Password</label>
-                    <input type="password" name="password" required autocomplete="current-password"
-                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition">
-                    Sign in
-                </button>
-            </form>
-        </div>
-        <p class="text-center text-xs text-slate-500 mt-6">
-            <a href="/" class="hover:text-slate-300">← Clearyx home</a>
-        </p>
+{% extends 'layouts/auth.html' %}
+{% block title %}Platform owner sign in | Clearyx{% endblock %}
+{% block aside %}
+<p class="font-serif text-[40px] leading-[1.08] tracking-tight" style="font-variation-settings:'opsz' 96,'SOFT' 40">Clearyx administration.</p>
+<p class="text-paper-300/80 text-[15px] leading-relaxed">This area is for the Clearyx team only.</p>
+{% endblock %}
+{% block form %}
+<p class="eyebrow-accent mb-4">Restricted area</p>
+<h1 class="display mb-3">Administrator sign in</h1>
+<p class="lede mb-10">Sign in to manage organisations and accounts.</p>
+{% include 'partials/form_error.html' %}
+<form method="POST" class="space-y-5">
+    <div class="field">
+        <label class="label" for="email">Email</label>
+        <input id="email" type="email" name="email" required autocomplete="username" autofocus class="input">
     </div>
+    <div class="field">
+        <label class="label" for="password">Password</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password" class="input">
+    </div>
+    <button type="submit" class="btn-primary btn-lg w-full">Sign in</button>
+</form>
 {% endblock %}

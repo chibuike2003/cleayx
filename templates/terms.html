@@ -1,185 +1,176 @@
-{% extends 'base.html' %}
-{% block title %}Terms and Conditions — Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-200 antialiased{% endblock %}
-{% block head %}
-    <meta name="description" content="Terms and Conditions governing use of the Clearyx platform for organization finance, dues, fines, and multi-admin management.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <style>
-    body { font-family: 'Inter', system-ui, sans-serif; }
-    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-    html { scroll-behavior: smooth; }
-    .prose-legal h2 { scroll-margin-top: 5rem; }
-    </style>
-{% endblock %}
-{% block content %}
-
-    <!-- NAV -->
-    <nav class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-        <div class="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
-                <span class="font-bold text-white text-sm">Clearyx</span>
-            </a>
-            <div class="flex items-center gap-4 text-xs">
-                <a href="/" class="text-slate-400 hover:text-white transition">Home</a>
-                <a href="/privacy" class="text-slate-400 hover:text-white transition">Privacy Policy</a>
-                <a href="/terms" class="text-slate-400 hover:text-white transition">Terms and Conditions</a>
-                <a href="/forgot-password" class="text-slate-400 hover:text-white transition">Forgot password</a>
+{% extends 'layouts/public.html' %}
+{% block title %}Terms and Conditions | Clearyx{% endblock %}
+{% block main %}
+<div class="page py-16 lg:py-24">
+    <header class="max-w-3xl space-y-6 pb-12 mb-12 border-b border-line">
+        <p class="eyebrow-accent">Legal</p>
+        <h1 class="font-serif font-light text-display-lg" style="font-variation-settings:'opsz' 144,'SOFT' 20">Terms and Conditions</h1>
+        <p class="text-[14px] muted">Last updated 29 September 2026 · See also the <a href="/privacy" class="link">Privacy Policy</a></p>
+            <p class="lede">These Terms and Conditions (“Terms”) govern access to and use of the Clearyx platform, including organisation dashboards, member accounts, payment processing, and related services (the “Service”). By creating an account, joining an organisation, or using Clearyx in any way, you agree to these Terms.</p>
+    </header>
+    <div class="grid lg:grid-cols-[220px_minmax(0,1fr)] gap-12">
+        <nav class="hidden lg:block text-[14px]" aria-label="Contents">
+            <div class="sticky top-24 space-y-0.5">
+                <p class="eyebrow mb-3">Contents</p>
+                <a href="#definitions" class="block py-1.5 text-ink-500 hover:text-ink">1. Definitions</a>
+                <a href="#eligibility" class="block py-1.5 text-ink-500 hover:text-ink">2. Eligibility and accounts</a>
+                <a href="#organisations" class="block py-1.5 text-ink-500 hover:text-ink">3. Organisations and administrators</a>
+                <a href="#settlement" class="block py-1.5 text-ink-500 hover:text-ink">4. Settlement bank accounts</a>
+                <a href="#payments" class="block py-1.5 text-ink-500 hover:text-ink">5. Dues, fines, and payments</a>
+                <a href="#members" class="block py-1.5 text-ink-500 hover:text-ink">6. Members</a>
+                <a href="#acceptable-use" class="block py-1.5 text-ink-500 hover:text-ink">7. Acceptable use</a>
+                <a href="#data" class="block py-1.5 text-ink-500 hover:text-ink">8. Data and privacy</a>
+                <a href="#third-parties" class="block py-1.5 text-ink-500 hover:text-ink">9. Third-party services</a>
+                <a href="#ip" class="block py-1.5 text-ink-500 hover:text-ink">10. Intellectual property</a>
+                <a href="#disclaimer" class="block py-1.5 text-ink-500 hover:text-ink">11. Disclaimers</a>
+                <a href="#liability" class="block py-1.5 text-ink-500 hover:text-ink">12. Limitation of liability</a>
+                <a href="#indemnity" class="block py-1.5 text-ink-500 hover:text-ink">13. Indemnity</a>
+                <a href="#termination" class="block py-1.5 text-ink-500 hover:text-ink">14. Suspension and termination</a>
+                <a href="#changes" class="block py-1.5 text-ink-500 hover:text-ink">15. Changes to the Terms</a>
+                <a href="#law" class="block py-1.5 text-ink-500 hover:text-ink">16. Governing law</a>
+                <a href="#contact" class="block py-1.5 text-ink-500 hover:text-ink">17. Contact</a>
             </div>
-        </div>
-    </nav>
-
-    <main class="max-w-3xl mx-auto px-6 py-12 md:py-16">
-        <header class="mb-12 border-b border-slate-800 pb-8">
-            <p class="text-emerald-400 text-xs font-mono font-semibold uppercase tracking-widest mb-3">Legal</p>
-            <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Terms and Conditions</h1>
-            <p class="mt-3 text-sm text-slate-400">
-                Last updated: <span class="font-mono text-slate-300">29 September 2026</span>
-            </p>
-            <p class="mt-4 text-slate-400 text-sm leading-relaxed">
-                These Terms and Conditions (“Terms”) govern access to and use of the Clearyx platform, including organization dashboards, member accounts, payment processing, and related services (the “Service”). By creating an account, joining an organization, or using Clearyx in any way, you agree to these Terms.
-            </p>
-        </header>
-
-        <article class="prose-legal space-y-10 text-sm leading-relaxed text-slate-300">
+        </nav>
+        <article class="legal">
+<article>
 
             <section id="definitions">
-                <h2 class="text-lg font-bold text-white mb-3">1. Definitions</h2>
-                <ul class="list-disc pl-5 space-y-2">
-                    <li><strong class="text-white">“Clearyx”</strong>, <strong class="text-white">“we”</strong>, <strong class="text-white">“us”</strong> — the operator of the Clearyx platform.</li>
-                    <li><strong class="text-white">“Organization”</strong> — an association, union, club, cooperative, or similar body registered on Clearyx with a unique Reference Code (e.g. CLX-XXXXXX).</li>
-                    <li><strong class="text-white">“Admin”</strong> or <strong class="text-white">“OrgRep”</strong> — a user with administrative access to an Organization’s dashboard, including primary and co-admins.</li>
-                    <li><strong class="text-white">“Member”</strong> — a user registered as an individual member who may join one or more Organizations.</li>
-                    <li><strong class="text-white">“You”</strong> — any Admin, Member, or other visitor using the Service.</li>
-                    <li><strong class="text-white">“Settlement account”</strong> — the Nigerian bank account (NUBAN) designated by an Organization to receive dues, fines, and related payments.</li>
+                <h2>1. Definitions</h2>
+                <ul>
+                    <li><strong>“Clearyx”</strong>, <strong>“we”</strong>, <strong>“us”</strong> — the operator of the Clearyx platform.</li>
+                    <li><strong>“Organisation”</strong> — an association, union, club, cooperative, or similar body registered on Clearyx with a unique Reference Code (e.g. CLX-XXXXXX).</li>
+                    <li><strong>“Admin”</strong> or <strong>“OrgRep”</strong> — a user with administrative access to an Organisation’s dashboard, including primary and co-admins.</li>
+                    <li><strong>“Member”</strong> — a user registered as an individual member who may join one or more Organisations.</li>
+                    <li><strong>“You”</strong> — any Admin, Member, or other visitor using the Service.</li>
+                    <li><strong>“Settlement account”</strong> — the Nigerian bank account (NUBAN) designated by an Organisation to receive dues, fines, and related payments.</li>
                 </ul>
             </section>
 
             <section id="eligibility">
-                <h2 class="text-lg font-bold text-white mb-3">2. Eligibility and accounts</h2>
-                <p class="mb-3">You must provide accurate information when registering. You are responsible for safeguarding your password and for all activity under your account.</p>
-                <ul class="list-disc pl-5 space-y-2">
-                    <li>Admins must be authorized to act for the Organization they register or join.</li>
-                    <li>Members must join Organizations only with a valid Reference Code and in accordance with that Organization’s rules.</li>
+                <h2>2. Eligibility and accounts</h2>
+                <p>You must provide accurate information when registering. You are responsible for safeguarding your password and for all activity under your account.</p>
+                <ul>
+                    <li>Admins must be authorized to act for the Organisation they register or join.</li>
+                    <li>Members must join Organisations only with a valid Reference Code and in accordance with that Organisation’s rules.</li>
                     <li>You must promptly update your details if they change (email, phone, bank details for Admins).</li>
                     <li>We may suspend or terminate accounts that provide false information, abuse the Service, or violate these Terms.</li>
                 </ul>
             </section>
 
-            <section id="organizations">
-                <h2 class="text-lg font-bold text-white mb-3">3. Organizations and administrators</h2>
-                <p class="mb-3">When an Organization is created on Clearyx:</p>
-                <ul class="list-disc pl-5 space-y-2">
-                    <li>A unique <strong class="text-white">Reference Code</strong> is issued. That code identifies the Organization for members, payments, and admin invites.</li>
-                    <li>The creator is designated <strong class="text-white">primary admin</strong>. Primary status may later be transferred to another co-admin of the same Organization.</li>
+            <section id="organisations">
+                <h2>3. Organisations and administrators</h2>
+                <p>When an Organisation is created on Clearyx:</p>
+                <ul>
+                    <li>A unique <strong>Reference Code</strong> is issued. That code identifies the Organisation for members, payments, and admin invites.</li>
+                    <li>The creator is designated <strong>primary admin</strong>. Primary status may later be transferred to another co-admin of the same Organisation.</li>
                     <li>Co-admins may be invited by email. Invitees must complete setup (including password) to gain access.</li>
-                    <li>All Admins of an Organization share responsibility for lawful and accurate use of the dashboard, including dues, fines, and settlement details.</li>
-                    <li>Clearyx does not adjudicate internal Organization disputes (elections, membership, or policy). We provide tools; governance remains with the Organization.</li>
+                    <li>All Admins of an Organisation share responsibility for lawful and accurate use of the dashboard, including dues, fines, and settlement details.</li>
+                    <li>Clearyx does not adjudicate internal Organisation disputes (elections, membership, or policy). We provide tools; governance remains with the Organisation.</li>
                 </ul>
             </section>
 
             <section id="settlement">
-                <h2 class="text-lg font-bold text-white mb-3">4. Settlement bank accounts</h2>
-                <p class="mb-3">Organizations must designate a Nigerian bank account for receiving payments.</p>
-                <ul class="list-disc pl-5 space-y-2">
+                <h2>4. Settlement bank accounts</h2>
+                <p>Organisations must designate a Nigerian bank account for receiving payments.</p>
+                <ul>
                     <li>Account numbers may be verified via third-party banking/payment APIs (including Paystack NUBAN resolution). You authorize us to perform such checks.</li>
-                    <li><strong class="text-white">Changes to settlement details</strong> require supporting documentation and consent from another Admin of the same Organization, as implemented in the Service.</li>
-                    <li>You warrant that the named account is lawfully controlled by or for the Organization and that funds received are applied in accordance with the Organization’s rules and applicable law.</li>
-                    <li>Clearyx is not a bank and does not hold Organization funds as a deposit-taker. Settlement flows through payment partners to the designated account.</li>
+                    <li><strong>Changes to settlement details</strong> require supporting documentation and consent from another Admin of the same Organisation, as implemented in the Service.</li>
+                    <li>You warrant that the named account is lawfully controlled by or for the Organisation and that funds received are applied in accordance with the Organisation’s rules and applicable law.</li>
+                    <li>Clearyx is not a bank and does not hold Organisation funds as a deposit-taker. Settlement flows through payment partners to the designated account.</li>
                 </ul>
             </section>
 
             <section id="payments">
-                <h2 class="text-lg font-bold text-white mb-3">5. Dues, fines, and payments</h2>
-                <ul class="list-disc pl-5 space-y-2">
+                <h2>5. Dues, fines, and payments</h2>
+                <ul>
                     <li>Admins may publish dues/levies and issue fines to Members. Amounts, titles, and reasons must be accurate and lawful.</li>
-                    <li>Members pay through integrated payment providers (e.g. Paystack). Successful payments are recorded with a unique <strong class="text-white">receipt ID</strong> (e.g. CLX-REC-…).</li>
-                    <li>A platform <strong class="text-white">service fee</strong> (currently displayed as ₦300 per transaction unless otherwise stated) may apply and is collected in addition to the Organization amount.</li>
+                    <li>Members pay through integrated payment providers (e.g. Paystack). Successful payments are recorded with a unique <strong>receipt ID</strong> (e.g. CLX-REC-…).</li>
+                    <li>A platform <strong>service fee</strong> (currently displayed as ₦300 per transaction unless otherwise stated) may apply and is collected in addition to the Organisation amount.</li>
                     <li>Payment verification depends on the payment provider. Clearyx records success only after provider confirmation.</li>
-                    <li>Refunds, chargebacks, and disputes are handled under the payment provider’s rules and the Organization’s own policies. Clearyx is not obliged to reverse settled amounts except where required by law or provider process.</li>
+                    <li>Refunds, chargebacks, and disputes are handled under the payment provider’s rules and the Organisation’s own policies. Clearyx is not obliged to reverse settled amounts except where required by law or provider process.</li>
                     <li>Admins may verify receipt authenticity using the receipt ID. Misuse of receipts or false claims of payment is prohibited.</li>
                 </ul>
             </section>
 
             <section id="members">
-                <h2 class="text-lg font-bold text-white mb-3">6. Members</h2>
-                <ul class="list-disc pl-5 space-y-2">
+                <h2>6. Members</h2>
+                <ul>
                     <li>Member registration may require identity and contact details, including a profile photograph as requested by the Service.</li>
-                    <li>Joining an Organization does not by itself create employment or partnership with Clearyx.</li>
+                    <li>Joining an Organisation does not by itself create employment or partnership with Clearyx.</li>
                     <li>Members are responsible for keeping login credentials secure and for payments they initiate.</li>
-                    <li>Support messages sent to Organization Admins are delivered to those Admins; Clearyx is not a party to the underlying dispute.</li>
+                    <li>Support messages sent to Organisation Admins are delivered to those Admins; Clearyx is not a party to the underlying dispute.</li>
                 </ul>
             </section>
 
             <section id="acceptable-use">
-                <h2 class="text-lg font-bold text-white mb-3">7. Acceptable use</h2>
-                <p class="mb-3">You agree not to:</p>
-                <ul class="list-disc pl-5 space-y-2">
+                <h2>7. Acceptable use</h2>
+                <p>You agree not to:</p>
+                <ul>
                     <li>Use the Service for fraud, money laundering, or any unlawful purpose.</li>
-                    <li>Impersonate others, invent false Organizations, or misrepresent authority to act as Admin.</li>
+                    <li>Impersonate others, invent false Organisations, or misrepresent authority to act as Admin.</li>
                     <li>Interfere with the platform, attempt unauthorized access, or abuse APIs and verification tools.</li>
                     <li>Upload malicious files or content that infringes others’ rights.</li>
                     <li>Harass Members or Admins through support channels or misuse email notifications.</li>
                 </ul>
-                <p class="mt-3">We may investigate and suspend access where we reasonably believe these rules are breached.</p>
+                <p>We may investigate and suspend access where we reasonably believe these rules are breached.</p>
             </section>
 
             <section id="data">
-                <h2 class="text-lg font-bold text-white mb-3">8. Data and privacy</h2>
-                <p class="mb-3">
-                    We process personal and Organization data as described in our
-                    <a href="/privacy" class="text-emerald-400 hover:underline">Privacy Policy</a>.
+                <h2>8. Data and privacy</h2>
+                <p>
+                    We process personal and Organisation data as described in our
+                    <a href="/privacy">Privacy Policy</a>.
                     By using Clearyx you consent to that processing, including storage of payment metadata, receipts, admin invites, and support messages necessary to operate the Service.
                 </p>
                 <p>
-                    Admins must only use Member data for legitimate Organization purposes and in compliance with applicable Nigerian data protection law.
+                    Admins must only use Member data for legitimate Organisation purposes and in compliance with applicable Nigerian data protection law.
                 </p>
             </section>
 
             <section id="third-parties">
-                <h2 class="text-lg font-bold text-white mb-3">9. Third-party services</h2>
-                <p class="mb-3">
+                <h2>9. Third-party services</h2>
+                <p>
                     The Service relies on third parties, including payment processors (e.g. Paystack), email delivery, and bank account resolution APIs. Their terms and availability apply to those components. Clearyx is not liable for outages or decisions made solely by those providers, except to the extent required by law.
                 </p>
             </section>
 
             <section id="ip">
-                <h2 class="text-lg font-bold text-white mb-3">10. Intellectual property</h2>
+                <h2>10. Intellectual property</h2>
                 <p>
-                    Clearyx branding, software, design, and documentation remain our property (or our licensors’). You receive a limited, non-exclusive, non-transferable right to use the Service for your Organization or membership. You may not copy, reverse engineer, or resell the platform except as permitted by law.
+                    Clearyx branding, software, design, and documentation remain our property (or our licensors’). You receive a limited, non-exclusive, non-transferable right to use the Service for your Organisation or membership. You may not copy, reverse engineer, or resell the platform except as permitted by law.
                 </p>
             </section>
 
             <section id="disclaimer">
-                <h2 class="text-lg font-bold text-white mb-3">11. Disclaimers</h2>
-                <p class="mb-3">
-                    The Service is provided on an “as is” and “as available” basis. We do not warrant uninterrupted or error-free operation. We do not guarantee collection outcomes, Member compliance, or that any Organization will meet its internal goals.
+                <h2>11. Disclaimers</h2>
+                <p>
+                    The Service is provided on an “as is” and “as available” basis. We do not warrant uninterrupted or error-free operation. We do not guarantee collection outcomes, Member compliance, or that any Organisation will meet its internal goals.
                 </p>
                 <p>
-                    Clearyx is a technology and facilitation platform. We are not a party to contracts between Organizations and their Members regarding dues, fines, or membership obligations.
+                    Clearyx is a technology and facilitation platform. We are not a party to contracts between Organisations and their Members regarding dues, fines, or membership obligations.
                 </p>
             </section>
 
             <section id="liability">
-                <h2 class="text-lg font-bold text-white mb-3">12. Limitation of liability</h2>
-                <p class="mb-3">
+                <h2>12. Limitation of liability</h2>
+                <p>
                     To the fullest extent permitted by applicable law, Clearyx and its operators shall not be liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from use of the Service.
                 </p>
                 <p>
-                    Our aggregate liability arising out of these Terms or the Service shall not exceed the total service fees paid to Clearyx in connection with the relevant Organization in the twelve (12) months preceding the claim, except where liability cannot be limited by law (including for fraud or death/personal injury caused by negligence where such rules apply).
+                    Our aggregate liability arising out of these Terms or the Service shall not exceed the total service fees paid to Clearyx in connection with the relevant Organisation in the twelve (12) months preceding the claim, except where liability cannot be limited by law (including for fraud or death/personal injury caused by negligence where such rules apply).
                 </p>
             </section>
 
             <section id="indemnity">
-                <h2 class="text-lg font-bold text-white mb-3">13. Indemnity</h2>
+                <h2>13. Indemnity</h2>
                 <p>
-                    You agree to indemnify and hold harmless Clearyx from claims, losses, and expenses (including reasonable legal fees) arising from your misuse of the Service, your breach of these Terms, your violation of law, or disputes between Admins, Members, and third parties relating to your Organization’s activities.
+                    You agree to indemnify and hold harmless Clearyx from claims, losses, and expenses (including reasonable legal fees) arising from your misuse of the Service, your breach of these Terms, your violation of law, or disputes between Admins, Members, and third parties relating to your Organisation’s activities.
                 </p>
             </section>
 
             <section id="termination">
-                <h2 class="text-lg font-bold text-white mb-3">14. Suspension and termination</h2>
-                <ul class="list-disc pl-5 space-y-2">
+                <h2>14. Suspension and termination</h2>
+                <ul>
                     <li>You may stop using the Service at any time.</li>
                     <li>We may suspend or terminate access for breach of these Terms, legal risk, non-payment of applicable fees, or prolonged inactivity.</li>
                     <li>Upon termination, rights to use the dashboard cease. We may retain records as required by law, for dispute resolution, or as stated in the Privacy Policy.</li>
@@ -187,35 +178,35 @@
             </section>
 
             <section id="changes">
-                <h2 class="text-lg font-bold text-white mb-3">15. Changes to the Terms</h2>
+                <h2>15. Changes to the Terms</h2>
                 <p>
                     We may update these Terms from time to time. Material changes will be indicated by updating the “Last updated” date and, where appropriate, by notice via the Service or email. Continued use after changes take effect constitutes acceptance of the revised Terms.
                 </p>
             </section>
 
             <section id="law">
-                <h2 class="text-lg font-bold text-white mb-3">16. Governing law</h2>
+                <h2>16. Governing law</h2>
                 <p>
                     These Terms are governed by the laws of the Federal Republic of Nigeria. Courts in Nigeria shall have jurisdiction over disputes arising from these Terms, without prejudice to mandatory consumer protections that may apply.
                 </p>
             </section>
 
             <section id="contact">
-                <h2 class="text-lg font-bold text-white mb-3">17. Contact</h2>
-                <p class="mb-2">For questions about these Terms or the Service:</p>
-                <p class="font-mono text-emerald-400 text-sm">cetrakeep@gmail.com</p>
-                <p class="mt-2 text-slate-500 text-xs">Please include your Organization Reference Code or registered email where relevant.</p>
+                <h2>17. Contact</h2>
+                <p>For questions about these Terms or the Service:</p>
+                <p>cetrakeep@gmail.com</p>
+                <p>Please include your Organisation Reference Code or registered email where relevant.</p>
             </section>
 
         </article>
 
-        <div class="mt-14 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <a href="/" class="inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-300 font-medium transition">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Clearyx
+        <div>
+            <a href="/">
+                <i data-lucide="arrow-left"></i> Back to Clearyx
             </a>
-            <p class="font-mono">© 2026 Clearyx · All rights reserved</p>
+            <p>© 2026 Clearyx · All rights reserved</p>
         </div>
-    </main>
-
-    <script>lucide.createIcons();</script>
+        </article>
+    </div>
+</div>
 {% endblock %}

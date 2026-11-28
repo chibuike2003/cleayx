@@ -19,13 +19,13 @@ def parse_money(value, allow_zero=False):
     try:
         amount = to_money(value)
     except (InvalidOperation, ValueError, TypeError):
-        raise ValueError('Enter a valid amount.')
+        raise ValueError('Kindly enter a valid amount.')
     if amount is None or not amount.is_finite():
-        raise ValueError('Enter a valid amount.')
+        raise ValueError('Kindly enter a valid amount.')
     if amount < ZERO or (amount == ZERO and not allow_zero):
-        raise ValueError('Amount must be greater than zero.')
+        raise ValueError('The amount must be more than zero.')
     if amount > MAX_AMOUNT:
-        raise ValueError('Amount is too large.')
+        raise ValueError('That amount is too large.')
     return amount
 
 
@@ -187,8 +187,8 @@ def get_payment_item_title(payment):
     if payment.fine:
         return f"Fine: {payment.fine.title}"
     if payment.donation:
-        return f"Freewill Donation ({payment.donation.note or 'General'})"
-    return "Organization Payment"
+        return (f"Freewill donation ({payment.donation.note})" if payment.donation.note else "Freewill donation")
+    return "Payment to the organisation"
 
 
 def is_due_applicable_to_member(due, membership):

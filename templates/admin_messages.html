@@ -1,96 +1,70 @@
-{% extends 'base.html' %}
-{% block title %}Member Messages — {{ rep.org_name }}{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <a href="/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold hover:bg-emerald-500/30 transition">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            </a>
-            <div>
-                <span class="font-extrabold text-white text-lg tracking-tight">{{ rep.org_name }}</span>
-                <span class="ml-2 text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-mono">{{ pending_count }} pending</span>
+{% extends 'layouts/admin.html' %}
+{% block title %}Messages, {{ rep.org_name }} | Clearyx{% endblock %}
+{% block active %}messages{% endblock %}
+{% block main %}
+<header class="page-head">
+    <div class="space-y-3">
+        <p class="eyebrow">From members</p>
+        <h1 class="page-title">Messages</h1>
+        <p class="lede">{% if pending_count %}<span class="text-ochre-600">{{ pending_count|plural('message') }} waiting for a reply</span>{% else %}You have replied to every message.{% endif %}</p>
+    </div>
+</header>
+
+{% if messages %}
+<div class="space-y-5">
+    {% for msg in messages %}
+    {% set parts = msg.message.split('\n\n[Member Follow-up · ') %}
+    <article class="card overflow-hidden" id="msg-{{ msg.id }}">
+        <div class="card-head">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 shrink-0 rounded-full bg-paper-200 flex items-center justify-center font-serif">{{ msg.member_name[:1] }}</span>
+                <div class="min-w-0">
+                    <h2 class="font-serif text-[21px] leading-tight truncate">{{ msg.subject|subject_label }}</h2>
+                    <p class="text-[13px] muted truncate">{{ msg.member_name }} · {{ msg.member_email }} · {{ msg.created_at.strftime('%d %b %Y, %H:%M') if msg.created_at else '' }}</p>
+                </div>
             </div>
+            {% if msg.status == 'RESOLVED' %}<span class="badge-success">Answered</span>{% else %}<span class="badge-warning">Awaiting reply</span>{% endif %}
         </div>
-        <a href="/dashboard" class="text-xs text-slate-400 hover:text-white font-mono">
-            Back to Dashboard
-        </a>
-    </nav>
-
-    <main class="max-w-4xl mx-auto px-6 py-10 space-y-6">
-        <div class="border-b border-slate-800 pb-4">
-            <h1 class="text-2xl font-bold text-white tracking-tight">Member Support Inbox</h1>
-            <p class="text-xs text-slate-400 font-mono mt-1">Respond to member inquiries and payment disputes</p>
-        </div>
-
-        {% if messages %}
-        <div class="space-y-4">
-            {% for msg in messages %}
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4" id="msg-{{ msg.id }}">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p class="font-bold text-white text-sm">{{ msg.subject }}</p>
-                        <p class="text-xs text-slate-400 font-mono mt-0.5">
-                            From <strong class="text-slate-200">{{ msg.member_name }}</strong>
-                            ({{ msg.member_email }})
-                            · {{ msg.created_at.strftime('%d %b %Y, %H:%M') if msg.created_at else '' }}
-                        </p>
-                    </div>
-                    <span class="text-[10px] font-mono px-2.5 py-1 rounded-full font-semibold border
-                        {% if msg.status == 'RESOLVED' %}
-                            bg-emerald-500/15 text-emerald-400 border-emerald-500/30
-                        {% else %}
-                            bg-amber-500/15 text-amber-300 border-amber-500/30
-                        {% endif %}">
-                        {{ msg.status }}
-                    </span>
-                </div>
-
-                <p class="text-xs text-slate-300 whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-xl p-4 leading-relaxed">{{ msg.message }}</p>
-
-                {% if msg.status != 'RESOLVED' %}
-                <div class="pt-2 border-t border-slate-800 space-y-3">
-                    <label class="block text-[11px] font-bold uppercase font-mono text-slate-400">Reply to member</label>
-                    <textarea id="reply-{{ msg.id }}" rows="3"
-                              placeholder="Type your official response..."
-                              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
-                    <button onclick='sendReply({{ msg.id }}, {{ msg.member_email|tojson }})'
-                            class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition shadow-lg">
-                        Send Reply & Mark Resolved
-                    </button>
-                </div>
-                {% else %}
-                <div class="space-y-2 pt-2 border-t border-slate-800">
-                    {% if msg.admin_reply %}
-                    <div class="text-xs text-slate-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">
-                        <span class="font-bold text-emerald-400 font-mono">Admin Reply:</span> {{ msg.admin_reply }}
-                    </div>
-                    {% endif %}
-                    <p class="text-[11px] text-emerald-400 font-mono">
-                        ✓ Resolved{% if msg.resolved_at %} · {{ msg.resolved_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
-                    </p>
-                </div>
-                {% endif %}
+        <div class="p-6 sm:p-7 space-y-4">
+            <p class="text-[15px] leading-relaxed whitespace-pre-wrap max-w-prose">{{ parts[0] }}</p>
+            {% for follow in parts[1:] %}
+            {% set stamp, _, body = follow.partition(']:\n') %}
+            <div class="border-l-2 border-line pl-4 space-y-1">
+                <p class="eyebrow">Follow-up · {{ stamp }}</p>
+                <p class="text-[15px] leading-relaxed whitespace-pre-wrap max-w-prose">{{ body }}</p>
             </div>
             {% endfor %}
+            {% if msg.admin_reply %}
+            <div class="ml-auto max-w-prose rounded-lg bg-accent-50 border border-accent-100 p-4 space-y-1">
+                <p class="eyebrow-accent">Your reply{% if msg.resolved_at %} · {{ msg.resolved_at.strftime('%d %b, %H:%M') }}{% endif %}</p>
+                <p class="text-[15px] leading-relaxed whitespace-pre-wrap text-accent-800">{{ msg.admin_reply }}</p>
+            </div>
+            {% endif %}
         </div>
-        {% else %}
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs font-mono">
-            No member support messages yet.
+        {% if msg.status != 'RESOLVED' %}
+        <div class="px-6 sm:px-7 py-5 border-t border-line bg-paper-50 space-y-3">
+            <label class="label" for="reply-{{ msg.id }}">Reply to {{ msg.member_name.split(' ')[0] }}</label>
+            <textarea id="reply-{{ msg.id }}" rows="3" class="input" placeholder="Type your reply. It will be emailed to the member."></textarea>
+            <div class="flex justify-end"><button onclick='sendReply({{ msg.id }}, {{ msg.member_email|tojson }})' class="btn-primary"><i data-lucide="send"></i>Send reply</button></div>
         </div>
         {% endif %}
-    </main>
-
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty"><i data-lucide="inbox"></i><strong>No messages yet</strong><p>When members write to the executives, their messages will appear here.</p></div>
+{% endif %}
     <script>
+        function notifyError(msg) { showToast(msg, 'error', 6500); }
         lucide.createIcons();
         async function sendReply(msgId, email) {
             const textarea = document.getElementById('reply-' + msgId);
             const response = (textarea.value || '').trim();
             if (!response) {
-                alert('Please type a reply.');
+                notifyError('Kindly type your reply first.');
                 return;
             }
-            if (!confirm('Send this reply to the member and mark the message as resolved?')) return;
+            if (!(await confirmDialog({ title: 'Send this reply?', message: 'It will be emailed to the member and the message will be marked as answered.', confirmLabel: 'Send reply' }))) return;
 
             try {
                 const res = await fetch('/api/admin/messages/reply', {
@@ -103,13 +77,11 @@
                     })
                 });
                 const data = await res.json();
-                if (res.ok) {
-                    location.reload();
-                } else {
-                    alert(data.message || data.error || 'Failed to send reply.');
+                if (res.ok) { toastAndReload(data.message || 'Saved.'); } else {
+                    notifyError(data.message || data.error || 'Failed to send reply.');
                 }
             } catch (err) {
-                alert('Network or server error.');
+                notifyError('Please check your internet connection and try again.');
             }
         }
     </script>

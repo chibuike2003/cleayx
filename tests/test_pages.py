@@ -38,3 +38,32 @@ def test_security_headers(org):
     assert r.headers['Cache-Control'] == 'no-store'
     assert r.headers['X-Content-Type-Options'] == 'nosniff'
     assert 'Content-Security-Policy' in r.headers
+
+
+def test_branded_404_page(client):
+    r = client.get('/no-such-page')
+    assert r.status_code == 404
+    assert b'We could not find that page' in r.data and b'Clearyx' in r.data
+
+
+def test_api_errors_stay_json(client):
+    r = client.get('/api/no-such-endpoint')
+    assert r.status_code == 404 and r.is_json
+
+
+def test_unexpected_error_renders_500_page(app, client, monkeypatch):
+    def boom():
+        raise RuntimeError('kaboom')
+    app.view_functions['public.terms_page'] = boom
+    try:
+        r = client.get('/terms')
+    finally:
+        from clearyx.blueprints import public
+        app.view_functions['public.terms_page'] = public.terms_page
+    assert r.status_code == 500 and b'something went wrong on our side' in r.data
+
+
+def test_email_template_is_structured():
+    from clearyx.services.email import _build_branded_html_email
+    html = _build_branded_html_email('Receipt', 'Hello A,\n\n' + '-' * 40 + '\nRECEIPT ID: CLX-REC-1\nTotal Paid: ₦300.00\n' + '-' * 40 + '\n\nhttps://example.com/verify/CLX-REC-1\n')
+    assert 'Receipt id' in html and 'Open in Clearyx' in html and '#F5F2EA' in html and '>-<' not in html

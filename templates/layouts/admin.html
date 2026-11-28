@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block body_class %}bg-paper{% endblock %}
+{% block content %}
+{% set nav = admin_nav() %}
+{% set active = self.active() | trim %}
+{% macro side_link(href, icon, label, key, count=0) -%}
+<a href="{{ href }}" class="side-link {{ 'is-active' if active == key }}"><i data-lucide="{{ icon }}"></i>{{ label }}{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+<div class="shell">
+    <aside class="sidebar">
+        {% include 'partials/wordmark.html' %}
+        <div class="space-y-1">
+            <p class="eyebrow px-3 pb-2">Your organisation</p>
+            {{ side_link('/dashboard', 'layout-dashboard', 'Overview', 'overview') }}
+            {{ side_link('/admin/dues', 'receipt-text', 'Dues & payments', 'dues', nav.pending_offline) }}
+            {{ side_link('/admin/members', 'users', 'Members', 'members', nav.pending_members) }}
+            {{ side_link('/admin/elections', 'vote', 'Elections', 'elections') }}
+            {{ side_link('/admin/messages', 'inbox', 'Messages', 'messages', nav.pending_messages) }}
+        </div>
+        <div class="mt-auto space-y-4">
+            {% if nav.rep %}
+            <div class="panel p-4 space-y-3">
+                <div>
+                    <p class="font-serif text-[18px] leading-tight">{{ nav.rep.org_name }}</p>
+                    <p class="text-[13px] muted">{{ nav.rep.org_type }}</p>
+                </div>
+                <button type="button" onclick='navigator.clipboard.writeText({{ nav.rep.ref_code|tojson }}).then(() => showToast("Reference code copied"))' class="w-full flex items-center justify-between rounded bg-white border border-line px-3 h-9 text-[13px] hover:border-ink-400 transition-colors" title="Copy the reference code">
+                    <span class="ref">{{ nav.rep.ref_code }}</span><i data-lucide="copy" class="w-3.5 h-3.5 text-ink-500"></i>
+                </button>
+            </div>
+            <div class="flex items-center gap-3 px-1">
+                <span class="w-9 h-9 rounded-full bg-paper-200 border border-line flex items-center justify-center font-serif text-[15px]">{{ nav.rep.full_name[:1] }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-[14px] font-medium truncate">{{ nav.rep.full_name }}</p>
+                    <p class="text-[12px] muted truncate">{{ nav.rep.position_held }}</p>
+                </div>
+                <a href="/logout" class="btn-icon" title="Sign out"><i data-lucide="log-out"></i></a>
+            </div>
+            {% endif %}
+        </div>
+    </aside>
+    <div class="min-w-0">
+        <header class="topbar lg:hidden">
+            {% include 'partials/wordmark.html' %}
+            <details class="relative">
+                <summary class="btn-secondary btn-sm list-none cursor-pointer"><i data-lucide="menu"></i>Menu</summary>
+                <div class="absolute right-0 mt-2 w-64 card p-2 space-y-1 z-50">
+                    {{ side_link('/dashboard', 'layout-dashboard', 'Overview', 'overview') }}
+                    {{ side_link('/admin/dues', 'receipt-text', 'Dues & payments', 'dues', nav.pending_offline) }}
+                    {{ side_link('/admin/members', 'users', 'Members', 'members', nav.pending_members) }}
+                    {{ side_link('/admin/elections', 'vote', 'Elections', 'elections') }}
+                    {{ side_link('/admin/messages', 'inbox', 'Messages', 'messages', nav.pending_messages) }}
+                    <a href="/logout" class="side-link"><i data-lucide="log-out"></i>Sign out</a>
+                </div>
+            </details>
+        </header>
+        <main class="main">
+            {% block main %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}
+{% block active %}{% endblock %}

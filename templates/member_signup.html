@@ -1,71 +1,43 @@
-{% extends 'base.html' %}
-{% block title %}Member Signup — Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center">
-        <a href="/" class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">C</div>
-            <span class="font-extrabold text-white text-lg">Clearyx Members</span>
-        </a>
-        <a href="/members/login" class="text-xs text-slate-400 hover:text-white font-mono">Already a member? Sign in</a>
-    </nav>
-
-    <main class="max-w-lg mx-auto px-6 py-10">
-        <h1 class="text-2xl font-bold text-white mb-1">Create Member Account</h1>
-        <p class="text-xs text-slate-400 mb-6">Register to browse organizations and join with a reference code.</p>
-
-        {% if error %}
-        <div class="mb-4 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs p-3 rounded-xl font-mono">{{ error }}</div>
-        {% endif %}
-
-        <form method="POST" action="/members/signup" enctype="multipart/form-data" class="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Full Name</label>
-                <input type="text" name="full_name" required value="{{ form_data.full_name if form_data is defined else '' }}" placeholder="e.g. Adaobi Nwosu" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Email</label>
-                    <input type="email" name="email" required value="{{ form_data.email if form_data is defined else '' }}" placeholder="you@email.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Phone Number</label>
-                    <input type="tel" name="phone_number" required value="{{ form_data.phone_number if form_data is defined else '' }}" placeholder="+234 800 000 0000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Local Government</label>
-                    <input type="text" name="local_government" required value="{{ form_data.local_government if form_data is defined else '' }}" placeholder="e.g. Ikeja" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">State of Origin</label>
-                    <input type="text" name="state_of_origin" required value="{{ form_data.state_of_origin if form_data is defined else '' }}" placeholder="e.g. Lagos" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-            </div>
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Residential Address</label>
-                <textarea name="residential_address" required rows="2" placeholder="Street, area, city" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">{{ form_data.residential_address if form_data is defined else '' }}</textarea>
-            </div>
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Your Photo</label>
-                <p class="text-[10px] text-slate-500 mb-1 font-mono">Upload a picture of yourself only (PNG, JPG, JPEG)</p>
-                <input type="file" name="picture" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400 focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Password</label>
-                    <input type="password" name="password" required minlength="8" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-300 mb-1 font-mono">Confirm Password</label>
-                    <input type="password" name="confirm_password" required minlength="8" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-            </div>
-            <button type="submit" class="w-full mt-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg">
-                Create Account
-            </button>
-        </form>
-    </main>
-    <script>lucide.createIcons();</script>
+{% extends 'layouts/auth.html' %}
+{% block title %}Create a member account | Clearyx{% endblock %}
+{% block auth_switch %}Already a member? <a href="/members/login" class="link">Sign in</a>{% endblock %}
+{% block aside %}
+<p class="font-serif text-[40px] leading-[1.08] tracking-tight" style="font-variation-settings:'opsz' 96,'SOFT' 40">
+    One account for <em class="text-accent-200">all</em> your associations.
+</p>
+<p class="text-paper-300/80 text-[15px] leading-relaxed">Join with the reference code your executives gave you. Pay your dues, keep your receipts and vote, all in one place.</p>
+{% endblock %}
+{% block form %}
+{% set fd = form_data if form_data is defined else {} %}
+<p class="eyebrow-accent mb-4">Members</p>
+<h1 class="display mb-3">Create your account</h1>
+<p class="lede mb-10">Your executives will use these details to identify you.</p>
+{% include 'partials/form_error.html' %}
+<form method="POST" action="/members/signup" enctype="multipart/form-data" class="space-y-5">
+    <div class="field"><label class="label" for="full_name">Full name</label>
+        <input id="full_name" type="text" name="full_name" required value="{{ fd.full_name }}" class="input" placeholder="Adaobi Nwosu" autocomplete="name"></div>
+    <div class="grid sm:grid-cols-2 gap-4">
+        <div class="field"><label class="label" for="email">Email address</label>
+            <input id="email" type="email" name="email" required value="{{ fd.email }}" class="input" placeholder="adaobi@gmail.com" autocomplete="email"></div>
+        <div class="field"><label class="label" for="phone_number">Phone number</label>
+            <input id="phone_number" type="tel" name="phone_number" required value="{{ fd.phone_number }}" class="input" placeholder="0803 000 0000" autocomplete="tel"></div>
+        <div class="field"><label class="label" for="local_government">Local Government Area</label>
+            <input id="local_government" type="text" name="local_government" required value="{{ fd.local_government }}" class="input" placeholder="Ikeja"></div>
+        <div class="field"><label class="label" for="state_of_origin">State of origin</label>
+            <input id="state_of_origin" type="text" name="state_of_origin" required value="{{ fd.state_of_origin }}" class="input" placeholder="Lagos"></div>
+    </div>
+    <div class="field"><label class="label" for="residential_address">Residential address</label>
+        <textarea id="residential_address" name="residential_address" required rows="2" class="input" placeholder="House number, street, area, town" autocomplete="street-address">{{ fd.residential_address }}</textarea></div>
+    <div class="field"><label class="label" for="picture">Passport photograph</label>
+        <input id="picture" type="file" name="picture" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required class="input">
+        <p class="hint">A clear photo of your face, in JPG or PNG. It will appear on your membership card.</p></div>
+    <div class="grid sm:grid-cols-2 gap-4">
+        <div class="field"><label class="label" for="password">Choose a password</label>
+            <input id="password" type="password" name="password" required minlength="8" class="input" placeholder="At least 8 characters" autocomplete="new-password"></div>
+        <div class="field"><label class="label" for="confirm_password">Confirm password</label>
+            <input id="confirm_password" type="password" name="confirm_password" required minlength="8" class="input" autocomplete="new-password"></div>
+    </div>
+    <button type="submit" class="btn-primary btn-lg w-full">Create account</button>
+    <p class="text-[13px] text-ink-500 text-center">By creating an account, you agree to our <a href="/terms" class="link">Terms</a> and <a href="/privacy" class="link">Privacy Policy</a>.</p>
+</form>
 {% endblock %}

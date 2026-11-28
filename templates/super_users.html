@@ -1,194 +1,107 @@
-{% extends 'base.html' %}
-{% block title %}Manage Users — Super Admin · Clearyx{% endblock %}
-{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
-{% block content %}
-    <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <a href="/super/dashboard" class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</a>
-            <span class="font-extrabold text-white">Manage Users</span>
-            <span class="text-[10px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full font-mono">SUPER</span>
-        </div>
-        <div class="flex items-center gap-4 text-xs">
-            <a href="/super/dashboard" class="text-slate-400 hover:text-white">Dashboard</a>
-            <a href="/super/logout" class="text-slate-400 hover:text-rose-400 font-mono">Sign out</a>
-        </div>
-    </nav>
+{% extends 'layouts/super.html' %}
+{% block title %}Accounts | Clearyx{% endblock %}
+{% block active %}users{% endblock %}
+{% block main %}
+<header class="page-head">
+    <div class="space-y-3"><p class="eyebrow">Platform</p><h1 class="page-title">Accounts</h1><p class="lede">{{ org_admins|length }} executive{{ '' if org_admins|length == 1 else 's' }} · {{ members|length }} member{{ '' if members|length == 1 else 's' }}</p></div>
+</header>
 
-    <main class="max-w-6xl mx-auto px-6 py-10 space-y-10">
-
-        <!-- ORG ADMINS -->
-        <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Admins</h2>
-                    <span class="text-[10px] text-slate-500 font-mono">({{ org_admins|length }} total)</span>
-                </div>
-                <input type="text" id="admin-filter-input" oninput="filterRows('admin-filter-input', '.super-admin-row')" placeholder="Filter admins by name, email, org or ref..." class="w-full sm:w-72 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-500 uppercase font-mono text-[10px]">
-                            <th class="px-4 py-3">Name</th>
-                            <th class="px-4 py-3">Email / Phone</th>
-                            <th class="px-4 py-3">Org</th>
-                            <th class="px-4 py-3">Role</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% for a in org_admins %}
-                        <tr class="super-admin-row hover:bg-slate-800/40" id="admin-row-{{ a.id }}">
-                            <td class="px-4 py-3 font-semibold text-white">{{ a.full_name }}</td>
-                            <td class="px-4 py-3 font-mono text-slate-400">
-                                <div>{{ a.email }}</div>
-                                <div class="text-slate-500">{{ a.phone_number }}</div>
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="text-slate-300">{{ a.org_name }}</div>
-                                <div class="font-mono text-emerald-400/80">{{ a.ref_code }}</div>
-                            </td>
-                            <td class="px-4 py-3">
-                                {{ a.position_held or '—' }}
-                                {% if a.is_primary %}
-                                <span class="ml-1 text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded">Primary</span>
-                                {% endif %}
-                            </td>
-                            <td class="px-4 py-3">
-                                {% if a.is_active %}
-                                <span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">Active</span>
-                                {% else %}
-                                <span class="text-[10px] bg-slate-700 text-slate-400 px-2 py-0.5 rounded-full border border-slate-600">Inactive</span>
-                                {% endif %}
-                            </td>
-                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                                <button type="button" onclick='openEditAdmin({{ a.id }}, {{ {
-                                    "full_name": a.full_name,
-                                    "email": a.email,
-                                    "phone_number": a.phone_number,
-                                    "position_held": a.position_held,
-                                    "org_name": a.org_name,
-                                    "org_type": a.org_type
-                                }|tojson }})'
-                                        class="text-[10px] text-indigo-400 border border-indigo-500/30 px-2 py-1 rounded-lg hover:bg-indigo-500/10">Edit</button>
-                                <button type="button" onclick="toggleAdmin({{ a.id }})"
-                                        class="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10">
-                                    {{ 'Deactivate' if a.is_active else 'Activate' }}
-                                </button>
-                                <button type="button" onclick='deleteAdmin({{ a.id }}, {{ a.full_name|tojson }})'
-                                        class="text-[10px] text-rose-400 border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10">Delete</button>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No org admins yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- MEMBERS -->
-        <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Members</h2>
-                    <span class="text-[10px] text-slate-500 font-mono">({{ members|length }} total)</span>
-                </div>
-                <input type="text" id="member-filter-input" oninput="filterRows('member-filter-input', '.super-member-row')" placeholder="Filter members by name, email, phone or state..." class="w-full sm:w-72 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="bg-slate-950 text-slate-500 uppercase font-mono text-[10px]">
-                            <th class="px-4 py-3">Name</th>
-                            <th class="px-4 py-3">Email / Phone</th>
-                            <th class="px-4 py-3">Location</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        {% for m in members %}
-                        <tr class="super-member-row hover:bg-slate-800/40" id="member-row-{{ m.id }}">
-                            <td class="px-4 py-3 font-semibold text-white">{{ m.full_name }}</td>
-                            <td class="px-4 py-3 font-mono text-slate-400">
-                                <div>{{ m.email }}</div>
-                                <div class="text-slate-500">{{ m.phone_number }}</div>
-                            </td>
-                            <td class="px-4 py-3 text-slate-400">{{ m.local_government }}, {{ m.state_of_origin }}</td>
-                            <td class="px-4 py-3">
-                                {% if m.is_active %}
-                                <span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">Active</span>
-                                {% else %}
-                                <span class="text-[10px] bg-slate-700 text-slate-400 px-2 py-0.5 rounded-full border border-slate-600">Inactive</span>
-                                {% endif %}
-                            </td>
-                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                                <button type="button" onclick='openEditMember({{ m.id }}, {{ {
-                                    "full_name": m.full_name,
-                                    "email": m.email,
-                                    "phone_number": m.phone_number,
-                                    "local_government": m.local_government,
-                                    "state_of_origin": m.state_of_origin,
-                                    "residential_address": m.residential_address
-                                }|tojson }})'
-                                        class="text-[10px] text-indigo-400 border border-indigo-500/30 px-2 py-1 rounded-lg hover:bg-indigo-500/10">Edit</button>
-                                <button type="button" onclick="toggleMember({{ m.id }})"
-                                        class="text-[10px] text-amber-400 border border-amber-500/30 px-2 py-1 rounded-lg hover:bg-amber-500/10">
-                                    {{ 'Deactivate' if m.is_active else 'Activate' }}
-                                </button>
-                                <button type="button" onclick='deleteMember({{ m.id }}, {{ m.full_name|tojson }})'
-                                        class="text-[10px] text-rose-400 border border-rose-500/30 px-2 py-1 rounded-lg hover:bg-rose-500/10">Delete</button>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No members yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </main>
-
-    <!-- Edit Member Modal -->
-    <div id="edit-member-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl relative">
-            <button type="button" onclick="closeMemberModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            <h3 class="text-base font-bold text-white mb-4">Edit Member</h3>
-            <form onsubmit="saveMember(event)" class="space-y-3">
-                <input type="hidden" id="em_id">
-                <input type="text" id="em_name" placeholder="Full name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="email" id="em_email" placeholder="Email" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="em_phone" placeholder="Phone" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="em_lga" placeholder="LGA" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="em_state" placeholder="State" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <textarea id="em_address" rows="2" placeholder="Address" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
-                <input type="password" id="em_password" placeholder="New password (optional)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl">Save</button>
-            </form>
-        </div>
+<section class="card overflow-hidden mb-10">
+    <div class="card-head">
+        <h2 class="card-title">Executives</h2>
+        <div class="relative w-full sm:w-80"><i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="admin-filter-input" oninput="filterRows('admin-filter-input', '.super-admin-row')" class="input pl-10 h-10" placeholder="Name, email, organisation or reference code"></div>
     </div>
-
-    <!-- Edit Admin Modal -->
-    <div id="edit-admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl relative">
-            <button type="button" onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            <h3 class="text-base font-bold text-white mb-4">Edit Org Admin</h3>
-            <form onsubmit="saveAdmin(event)" class="space-y-3">
-                <input type="hidden" id="ea_id">
-                <input type="text" id="ea_name" placeholder="Full name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="email" id="ea_email" placeholder="Email" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="ea_phone" placeholder="Phone" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="ea_position" placeholder="Position" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="ea_org_name" placeholder="Org name" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="text" id="ea_org_type" placeholder="Org type" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <input type="password" id="ea_password" placeholder="New password (optional)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
-                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl">Save</button>
-            </form>
-        </div>
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Executive</th><th>Organisation</th><th>Office</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for a in org_admins %}
+            <tr class="super-admin-row" id="admin-row-{{ a.id }}">
+                <td><p class="font-medium">{{ a.full_name }}</p><p class="text-[13px] muted">{{ a.email }} · <span class="num">{{ a.phone_number }}</span></p></td>
+                <td><p>{{ a.org_name }}</p><p class="ref">{{ a.ref_code }}</p></td>
+                <td class="text-[14px]">{{ a.position_held or '—' }} {% if a.is_primary %}<span class="badge-ink badge-plain ml-1">Main executive</span>{% endif %}</td>
+                <td>{% if a.is_active %}<span class="badge-success">Active</span>{% else %}<span class="badge-neutral">Deactivated</span>{% endif %}</td>
+                <td class="text-right whitespace-nowrap">
+                    <button type="button" onclick='openEditAdmin({{ a.id }}, {{ {"full_name": a.full_name, "email": a.email, "phone_number": a.phone_number, "position_held": a.position_held, "org_name": a.org_name, "org_type": a.org_type}|tojson }})' class="btn-icon" title="Edit"><i data-lucide="pencil"></i></button>
+                    <button type="button" onclick="toggleAdmin({{ a.id }})" class="btn-ghost btn-sm">{{ 'Deactivate' if a.is_active else 'Activate' }}</button>
+                    <button type="button" onclick='deleteAdmin({{ a.id }}, {{ a.full_name|tojson }})' class="btn-icon hover:text-brick-600" title="Delete"><i data-lucide="trash-2"></i></button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5"><div class="empty"><strong>No executives yet</strong></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
+</section>
 
+<section class="card overflow-hidden">
+    <div class="card-head">
+        <h2 class="card-title">Members</h2>
+        <div class="relative w-full sm:w-80"><i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="member-filter-input" oninput="filterRows('member-filter-input', '.super-member-row')" class="input pl-10 h-10" placeholder="Name, email, phone or state"></div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Member</th><th>Location</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for m in members %}
+            <tr class="super-member-row" id="member-row-{{ m.id }}">
+                <td><p class="font-medium">{{ m.full_name }}</p><p class="text-[13px] muted">{{ m.email }} · <span class="num">{{ m.phone_number }}</span></p></td>
+                <td class="text-[14px] text-ink-600">{{ m.local_government }}{{ ', ' if m.local_government and m.state_of_origin }}{{ m.state_of_origin }}</td>
+                <td>{% if m.is_active %}<span class="badge-success">Active</span>{% else %}<span class="badge-neutral">Deactivated</span>{% endif %}</td>
+                <td class="text-right whitespace-nowrap">
+                    <button type="button" onclick='openEditMember({{ m.id }}, {{ {"full_name": m.full_name, "email": m.email, "phone_number": m.phone_number, "local_government": m.local_government, "state_of_origin": m.state_of_origin, "residential_address": m.residential_address}|tojson }})' class="btn-icon" title="Edit"><i data-lucide="pencil"></i></button>
+                    <button type="button" onclick="toggleMember({{ m.id }})" class="btn-ghost btn-sm">{{ 'Deactivate' if m.is_active else 'Activate' }}</button>
+                    <button type="button" onclick='deleteMember({{ m.id }}, {{ m.full_name|tojson }})' class="btn-icon hover:text-brick-600" title="Delete for good"><i data-lucide="trash-2"></i></button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4"><div class="empty"><strong>No members yet</strong></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="edit-member-modal" class="modal hidden" onclick="if(event.target===this) closeMemberModal()">
+    <form onsubmit="saveMember(event)" class="modal-panel">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Member</p><h3 class="modal-title">Edit member</h3></div><button type="button" onclick="closeMemberModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="em_id">
+            <div class="field"><label class="label" for="em_name">Full name</label><input type="text" id="em_name" required class="input"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="em_email">Email</label><input type="email" id="em_email" required class="input"></div>
+                <div class="field"><label class="label" for="em_phone">Phone</label><input type="text" id="em_phone" required class="input"></div>
+                <div class="field"><label class="label" for="em_lga">Local Government Area</label><input type="text" id="em_lga" class="input"></div>
+                <div class="field"><label class="label" for="em_state">State of origin</label><input type="text" id="em_state" class="input"></div>
+            </div>
+            <div class="field"><label class="label" for="em_address">Address</label><textarea id="em_address" rows="2" class="input"></textarea></div>
+            <div class="field"><label class="label" for="em_password">New password <span class="muted font-normal">(optional)</span></label><input type="password" id="em_password" class="input" autocomplete="new-password"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeMemberModal()" class="btn-ghost">Cancel</button><button type="submit" class="btn-primary">Save</button></div>
+    </form>
+</div>
+
+<div id="edit-admin-modal" class="modal hidden" onclick="if(event.target===this) closeAdminModal()">
+    <form onsubmit="saveAdmin(event)" class="modal-panel">
+        <div class="modal-head"><div><p class="eyebrow mb-1">Executive</p><h3 class="modal-title">Edit executive</h3></div><button type="button" onclick="closeAdminModal()" class="btn-icon"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="ea_id">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="field"><label class="label" for="ea_name">Full name</label><input type="text" id="ea_name" required class="input"></div>
+                <div class="field"><label class="label" for="ea_position">Position</label><input type="text" id="ea_position" class="input"></div>
+                <div class="field"><label class="label" for="ea_email">Email</label><input type="email" id="ea_email" required class="input"></div>
+                <div class="field"><label class="label" for="ea_phone">Phone</label><input type="text" id="ea_phone" required class="input"></div>
+                <div class="field"><label class="label" for="ea_org_name">Organisation name</label><input type="text" id="ea_org_name" class="input"></div>
+                <div class="field"><label class="label" for="ea_org_type">Organisation type</label><input type="text" id="ea_org_type" class="input"></div>
+            </div>
+            <div class="field"><label class="label" for="ea_password">New password <span class="muted font-normal">(optional)</span></label><input type="password" id="ea_password" class="input" autocomplete="new-password"></div>
+        </div>
+        <div class="modal-foot"><button type="button" onclick="closeAdminModal()" class="btn-ghost">Cancel</button><button type="submit" class="btn-primary">Save</button></div>
+    </form>
+</div>
     <script>
         lucide.createIcons();
 
@@ -201,19 +114,17 @@
         }
 
         async function toggleMember(id) {
-            if (!confirm('Toggle active status for this member?')) return;
+            if (!(await confirmDialog({ title: 'Change this member’s access?', message: 'A deactivated member cannot sign in. You can activate the account again at any time.', confirmLabel: 'Yes, continue' }))) return;
             const res = await fetch('/api/super/members/' + id + '/toggle', { method: 'POST' });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
 
         async function deleteMember(id, name) {
-            if (!confirm('PERMANENTLY delete member "' + name + '" and related memberships/payments/fines/messages?\nThis cannot be undone.')) return;
+            if (!(await confirmDialog({ title: `Permanently delete ${name}?`, message: 'Their memberships, payments, fines and messages will be deleted along with the account. This cannot be undone.', confirmLabel: 'Yes, delete', tone: 'danger' }))) return;
             const res = await fetch('/api/super/members/' + id, { method: 'DELETE' });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
 
         function openEditMember(id, m) {
@@ -227,12 +138,12 @@
             document.getElementById('em_password').value = '';
             const modal = document.getElementById('edit-member-modal');
             modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            
         }
         function closeMemberModal() {
             const modal = document.getElementById('edit-member-modal');
             modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            
         }
         async function saveMember(e) {
             e.preventDefault();
@@ -252,24 +163,21 @@
                 body: JSON.stringify(payload)
             });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
 
         async function toggleAdmin(id) {
-            if (!confirm('Toggle active status for this org admin?')) return;
+            if (!(await confirmDialog({ title: 'Change this executive’s access?', message: 'A deactivated executive cannot sign in. You can activate the account again at any time.', confirmLabel: 'Yes, continue' }))) return;
             const res = await fetch('/api/super/admins/' + id + '/toggle', { method: 'POST' });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
 
         async function deleteAdmin(id, name) {
-            if (!confirm('PERMANENTLY delete admin "' + name + '"?\nRelated change requests will be cleaned up.')) return;
+            if (!(await confirmDialog({ title: `Permanently delete ${name}?`, message: 'Their expenses and records will be handed over to another executive in the organisation. This cannot be undone.', confirmLabel: 'Yes, delete', tone: 'danger' }))) return;
             const res = await fetch('/api/super/admins/' + id, { method: 'DELETE' });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
 
         function openEditAdmin(id, a) {
@@ -283,12 +191,12 @@
             document.getElementById('ea_password').value = '';
             const modal = document.getElementById('edit-admin-modal');
             modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            
         }
         function closeAdminModal() {
             const modal = document.getElementById('edit-admin-modal');
             modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            
         }
         async function saveAdmin(e) {
             e.preventDefault();
@@ -308,8 +216,8 @@
                 body: JSON.stringify(payload)
             });
             const data = await res.json();
-            alert(data.message || data.error);
-            if (res.ok) location.reload();
+            if (res.ok) toastAndReload(data.message); else showToast(data.error || data.message || 'Sorry, something went wrong. Kindly try again.', 'error');
         }
     </script>
+
 {% endblock %}
