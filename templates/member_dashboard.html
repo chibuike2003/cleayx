@@ -1,15 +1,10 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Member Dashboard — Clearyx</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="/static/clearyx.js"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+{% extends 'base.html' %}
+{% block title %}Member Dashboard — Clearyx{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}
+{% block head %}
+    <script src="{{ url_for('static', filename='vendor/html2pdf.bundle.min.js') }}?v={{ asset_version }}"></script>
+{% endblock %}
+{% block content %}
     <nav class="border-b border-slate-800 bg-slate-900/80 px-6 py-4 flex justify-between items-center backdrop-blur-md sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">C</div>
@@ -17,7 +12,7 @@
         </div>
         <div class="flex items-center gap-4">
             <div class="flex items-center gap-2">
-                <img src="/static/uploads/{{ member.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-700">
+                <img src="/media/{{ member.picture_filename }}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-700">
                 <span class="text-xs text-slate-300 font-mono hidden sm:inline">{{ member.full_name }}</span>
             </div>
             <a href="/members/logout" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-rose-400 font-mono transition">
@@ -104,9 +99,12 @@
         <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Available Organizations</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Click an organization and enter its <strong class="text-slate-300">reference code</strong> to join and pay dues into its settlement account.</p>
+                    <h2 class="text-sm font-bold text-white uppercase font-mono tracking-wider">Organization Directory</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Organizations that chose to be listed, plus yours. Got a <strong class="text-slate-300">reference code</strong> from your executives? Join directly.</p>
                 </div>
+                <button type="button" onclick="openJoinModal('')" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg whitespace-nowrap">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Join with Reference Code
+                </button>
                 <div class="relative w-full sm:w-72">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="text" id="org-search-input" onkeyup="filterOrganizations()" placeholder="Search organizations..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition">
@@ -152,7 +150,7 @@
             </div>
             <p id="no-search-results" class="hidden text-xs text-slate-500 font-mono text-center py-6">No matching organizations found.</p>
             {% else %}
-            <p class="text-xs text-slate-500 font-mono">No organizations registered yet.</p>
+            <p class="text-xs text-slate-500 font-mono">No organizations are listed publicly yet. Ask your executives for your organization's reference code and use “Join with Reference Code”.</p>
             {% endif %}
         </section>
     </main>
@@ -195,7 +193,7 @@
                     <span class="text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">ID #{{ member.id }}</span>
                 </div>
                 <div class="flex items-center gap-4">
-                    <img src="/static/uploads/{{ member.picture_filename }}" alt="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500/40">
+                    <img src="/media/{{ member.picture_filename }}" alt="" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500/40">
                     <div class="space-y-0.5 text-xs">
                         <p class="text-base font-extrabold text-white">{{ member.full_name }}</p>
                         <p class="text-slate-400 font-mono text-[11px]">{{ member.email }}</p>
@@ -213,7 +211,7 @@
                         {% endfor %}
                     </div>
                     {% if memberships and memberships[0].status == 'ACTIVE' %}
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ (request.host_url ~ 'verify/clearance/' ~ memberships[0].ref_code ~ '/' ~ member.id)|urlencode }}" alt="QR" class="w-16 h-16 bg-white p-1 rounded-lg shrink-0">
+                    <img src="/qr.svg?data={{ (request.host_url ~ 'verify/clearance/' ~ memberships[0].ref_code ~ '/' ~ member.id ~ '?sig=' ~ clearance_signature(memberships[0].ref_code, member.id))|urlencode }}" alt="QR" class="w-16 h-16 bg-white p-1 rounded-lg shrink-0">
                     {% endif %}
                 </div>
             </div>
@@ -272,7 +270,17 @@
                     <input type="password" id="mp_new_pw" required minlength="8" placeholder="New password (min 8)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
                 </div>
                 <button type="submit" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl transition">Update Password</button>
+                <p class="text-[10px] text-slate-500 font-mono">Changing your password signs you out on all other devices.</p>
             </form>
+
+            <div class="space-y-3 text-xs pt-4 border-t border-slate-800">
+                <p class="font-bold text-white font-mono uppercase text-[11px]">Your Data &amp; Privacy</p>
+                <p class="text-slate-400">Download a copy of everything Clearyx holds about you, or delete your account. Deleting removes your personal details; organizations keep anonymised payment records for their accounts. <a href="/privacy" class="text-emerald-400 hover:underline">Privacy policy</a></p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a href="/members/data-export.json" class="text-center py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-xl transition">⬇ Download My Data</a>
+                    <button type="button" onclick="deleteMyAccount()" class="py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold rounded-xl transition">Delete My Account</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -281,7 +289,7 @@
 
         function openJoinModal(orgName) {
             selectedOrgName = orgName || '';
-            document.getElementById('join-org-name').innerText = orgName;
+            document.getElementById('join-org-name').innerText = orgName || 'an organization';
             document.getElementById('join_ref_code').value = '';
             document.getElementById('join-error').classList.add('hidden');
             document.getElementById('join-modal').classList.remove('hidden');
@@ -414,6 +422,21 @@
             } catch (err) { alert('Server error.'); }
         }
 
+        async function deleteMyAccount() {
+            const pw = prompt('This permanently deletes your Clearyx account and personal details. It cannot be undone.\n\nEnter your password to confirm:');
+            if (!pw) return;
+            try {
+                const res = await fetch('/api/members/delete-account', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pw })
+                });
+                const data = await res.json();
+                if (res.ok) { alert(data.message); window.location.href = data.redirect || '/members/login'; }
+                else showToast(data.error || 'Could not delete your account.', 'error');
+            } catch (err) { showToast('Server error.', 'error'); }
+        }
+
         // Auto-open join modal if visited via direct invite link (/members/join/<ref_code>)
         {% if prefill_join_ref is defined and prefill_join_ref %}
         document.addEventListener('DOMContentLoaded', () => {
@@ -432,5 +455,4 @@
     </script>
     {% endif %}
     {% endwith %}
-</body>
-</html>
+{% endblock %}

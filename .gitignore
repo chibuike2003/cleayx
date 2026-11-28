@@ -21,3 +21,9 @@ static/uploads/*
 
 # macOS
 .DS_Store
+
+# Front-end build
+node_modules/
+
+# Local tooling
+.claude/launch.json

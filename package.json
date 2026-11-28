@@ -1,0 +1,17 @@
+{
+  "name": "clearyx-assets",
+  "private": true,
+  "description": "Front-end asset build for Clearyx (compiled Tailwind CSS + pinned vendor scripts). Outputs are committed, so deploys need no Node.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i assets/app.css -o static/css/app.css --minify",
+    "build:vendor": "mkdir -p static/vendor && cp node_modules/lucide/dist/umd/lucide.min.js node_modules/chart.js/dist/chart.umd.js node_modules/html2pdf.js/dist/html2pdf.bundle.min.js static/vendor/",
+    "build": "npm run build:css && npm run build:vendor",
+    "watch:css": "tailwindcss -c tailwind.config.js -i assets/app.css -o static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.7",
+    "html2pdf.js": "0.10.2",
+    "lucide": "0.468.0",
+    "tailwindcss": "3.4.17"
+  }
+}

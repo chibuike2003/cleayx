@@ -1,13 +1,7 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Receipt Verification ({{ receipt_id }}) — Clearyx</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between p-6 font-sans">
+{% extends 'base.html' %}
+{% block title %}Receipt Verification ({{ receipt_id }}) — Clearyx{% endblock %}
+{% block body_class %}bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between p-6 font-sans{% endblock %}
+{% block content %}
     <nav class="max-w-xl w-full mx-auto py-4 flex items-center justify-between">
         <a href="/" class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">C</div>
@@ -136,5 +130,4 @@
         © 2026 Clearyx Financial Verification Authority
     </footer>
     <script>lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}

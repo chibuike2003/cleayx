@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" class="{% block html_class %}dark{% endblock %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Clearyx{% endblock %}</title>
+    <meta name="description" content="{% block description %}Clearyx — transparent dues, payments, receipts and elections for organizations.{% endblock %}">
+    <meta name="theme-color" content="#020617">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ asset_version }}">
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}?v={{ asset_version }}"></script>
+    <script src="{{ url_for('static', filename='clearyx.js') }}?v={{ asset_version }}"></script>
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}bg-slate-950 text-slate-100 min-h-screen font-sans{% endblock %}">
+{% block content %}{% endblock %}
+</body>
+</html>
