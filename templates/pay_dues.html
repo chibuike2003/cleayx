@@ -10,7 +10,6 @@
     <a href="/members/contact-admin?ref_code={{ org.ref_code }}" class="btn-ghost">Message</a>
 {% endblock %}
 {% block main %}
-{% set fee = '{:,.0f}'.format(service_fee) %}
 
 <header class="grid lg:grid-cols-[1fr_auto] gap-8 items-end pb-10 mb-10 border-b border-line">
     <div class="space-y-4">
@@ -47,7 +46,7 @@
                 <li class="list-row">
                     <div class="min-w-0"><p class="font-medium">{{ fine.title }}</p><p class="text-[13px] muted">{{ fine.reason }}</p></div>
                     <div class="flex items-center gap-4">
-                        <div class="text-right"><p class="num font-medium text-brick-600">{{ fine.amount|naira }}</p><p class="text-[12px] muted">+ ₦{{ fee }} charge</p></div>
+                        <div class="text-right"><p class="num font-medium text-brick-600">{{ fine.amount|naira }}</p></div>
                         <button onclick="payWithPaystack('fine', {{ fine.id }}, {{ fine.amount|float }})" class="btn-primary btn-sm">Pay</button>
                     </div>
                 </li>
@@ -84,7 +83,6 @@
                             <p class="text-[13px] muted">left of {{ due.amount|naira }}. You have paid {{ paid_so_far|naira }}</p>
                             {% else %}
                             <p class="figure text-[28px] leading-none">{{ due.amount|naira }}</p>
-                            {% if not is_paid %}<p class="text-[13px] muted">plus ₦{{ fee }} service charge</p>{% endif %}
                             {% endif %}
                         </div>
                     </div>
